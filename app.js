@@ -87,22 +87,43 @@ async function loadWitApp() {
 
 function parseWitPayloads(raw) {
   const payloads = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const text = line.trim();
-    if (!text) continue;
-    try { payloads.push(JSON.parse(text)); } catch { /* partial stream line */ }
-  }
-  if (!payloads.length) {
-    try { payloads.push(JSON.parse(raw)); } catch { /* handled by caller */ }
+  let start = -1;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = 0; index < raw.length; index += 1) {
+    const character = raw[index];
+    if (start === -1) {
+      if (character === '{') { start = index; depth = 1; }
+      continue;
+    }
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        try { payloads.push(JSON.parse(raw.slice(start, index + 1))); } catch { /* ignore incomplete payload */ }
+        start = -1;
+      }
+    }
   }
   return payloads;
 }
 
 function extractText(payloads) {
-  const final = [...payloads].reverse().find((item) => item.type === 'FINAL_TRANSCRIPTION' && item.text);
-  if (final) return final.text.trim();
-  const texts = payloads.map((item) => item.text?.trim()).filter(Boolean);
-  return [...new Set(texts)].join(' ').replace(/\s+/g, ' ').trim();
+  const finals = payloads
+    .filter((item) => item.type === 'FINAL_TRANSCRIPTION' && item.text?.trim())
+    .map((item) => item.text.trim());
+  if (finals.length) return finals.join(' ').replace(/\s+/g, ' ').trim();
+  const latest = [...payloads].reverse().find((item) => item.text?.trim());
+  return latest ? latest.text.trim() : '';
 }
 
 function getWitContentType(file) {
