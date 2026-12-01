@@ -1,22 +1,20 @@
-# VoiceInk PWA
+# VoiceInk
 
-Static, installable WhatsApp voice-message transcriber for GitHub Pages. Audio is sent directly from the browser to the configured Wit.ai app; GitHub Pages does not receive it.
+VoiceInk turns WhatsApp voice messages and other audio files into readable text using Wit.ai. It runs as an installable web app and sends audio directly from your device to Wit.ai for transcription.
 
-## Deploy to GitHub Pages
+Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/transcriber/)**
 
-1. Create an empty GitHub repository.
-2. Push this directory to its default branch.
-3. In **Settings → Pages**, choose **GitHub Actions** as the source.
-4. The included workflow deploys the site. Open the generated `https://<user>.github.io/<repository>/` URL.
+## How to use
 
-For Android sharing, install the PWA from Chrome first. It will then appear as **VoiceInk** in compatible system share sheets. On iOS, use Safari's **Add to Home Screen** and the in-app Files/Shortcuts guide; Safari does not currently implement PWA share targets.
+1. Open VoiceInk using the link above.
+2. Tap the upload area and choose a WhatsApp voice message or audio file.
+3. Tap **Transcribe message**.
+4. Read, copy, or share the transcript.
 
-## Wit.ai
+## Install on Android
 
-The app loads the Wit.ai app name, language, and **Client Access Token** from `app.json`. It sends the client token only as an authorization header to `api.wit.ai`.
+Open VoiceInk in Chrome and choose **Install app**. After installation, you can share compatible WhatsApp voice messages directly to VoiceInk from the Android share menu.
 
-Because GitHub Pages is public static hosting, the client token in `app.json` is publicly inspectable. Never put a Wit.ai **Server Access Token** in this repository or deployment. Rotate the server token in Wit.ai if it was ever committed or published.
+## Install on iPhone
 
-## Local test
-
-Serve this directory over `localhost`; opening files directly will not register a service worker.
+Open VoiceInk in Safari, tap **Share**, and select **Add to Home Screen**. To transcribe a WhatsApp voice message, save it to **Files**, open VoiceInk, and choose the saved audio file.

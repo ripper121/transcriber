@@ -115,7 +115,8 @@ async function transcribe() {
   elements.resultPanel.classList.add('hidden');
   setStatus('Sending audio directly to Wit.ai…', 'active');
   try {
-    const contentType = state.file.type || (/\.opus$/i.test(state.file.name) ? 'audio/opus' : 'audio/ogg');
+    const detectedType = state.file.type || (/\.opus$/i.test(state.file.name) ? 'audio/opus' : 'audio/ogg');
+    const contentType = detectedType.split(';', 1)[0].trim().toLowerCase();
     const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: state.file
     });
