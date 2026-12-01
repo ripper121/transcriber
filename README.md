@@ -9,14 +9,17 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 1. Open FckVoiceMsg using the link above.
 2. Choose **Deutsch** or **English**. FckVoiceMsg initially follows your browser language and remembers your selection.
 3. Tap the upload area and choose a WhatsApp voice message or audio file.
-4. Choose a transcription mode. **External AI** is selected by default.
+4. Choose a transcription mode. **External · Wit.ai** is selected by default.
 5. Tap **Transcribe message**.
 6. Read, copy, or share the transcript.
 
 ## Transcription modes
 
-- **External AI** sends the selected audio to the configured transcription service.
-- **Local · Whisper (WebGPU)** uses Transformers.js with the multilingual Whisper Tiny model. The library and model are downloaded on first use, cached by the browser, and subsequent transcription runs locally. WebGPU support is required.
+- **External · Wit.ai** sends the selected audio to Wit.ai.
+- **Local · Whisper Tiny (114 MB)** is the fastest local model and works best on mobile devices.
+- **Local · Whisper Base (197 MB)** offers a better balance between speed and accuracy.
+- **Local · Whisper Small (559 MB)** offers higher accuracy on devices with enough memory and GPU performance.
+- All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline.
 - **Local · Web Speech API** uses the browser's on-device speech recognition and language pack. This experimental option is only enabled when the required browser APIs are available.
 
 Local modes never upload the selected audio file. Their initial model or language-pack download still requires an internet connection.

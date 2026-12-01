@@ -13,9 +13,16 @@ const supportsWebSpeechTranscription = Boolean(
   && AudioContextClass
 );
 const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-const WHISPER_MODEL = 'onnx-community/whisper-tiny';
+const WHISPER_MODES = Object.freeze({
+  'whisper-tiny': { model: 'onnx-community/whisper-tiny', labelKey: 'whisperTinyMode' },
+  'whisper-base': { model: 'onnx-community/whisper-base', labelKey: 'whisperBaseMode' },
+  'whisper-small': { model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode' }
+});
+const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), 'webspeech'];
+const MODE_STORAGE_KEY = 'fckvoicemsg.transcriptionMode';
 let transformersModulePromise;
 let whisperPipelinePromise;
+let whisperPipelineModel = '';
 
 const translations = {
   en: {
@@ -38,7 +45,7 @@ const translations = {
     whatsappFile: 'WhatsApp voice message', configMissing: 'Transcription is currently unavailable', configUnavailable: 'Transcription is currently unavailable',
     sending: 'Transcribing audio…', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', failed: 'Transcription failed',
     browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared audio was not found', sharedReceived: 'Voice message received from WhatsApp',
-    copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', browserInstall: 'Use your browser menu and choose “Install app”',
+    copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', installedInfoSummary: 'Installation & usage guide', browserInstall: 'Use your browser menu and choose “Install app”',
     iosInstalledTitle: 'FckVoiceMsg is on your Home Screen.', iosAddTitle: 'Add FckVoiceMsg to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
     iosShowSteps: 'Show iPhone install steps', offlineFailed: 'Offline support could not start', witReturned: 'The transcription service returned status {status}'
   },
@@ -62,7 +69,7 @@ const translations = {
     whatsappFile: 'WhatsApp-Sprachnachricht', configMissing: 'Die Transkription ist derzeit nicht verfügbar', configUnavailable: 'Die Transkription ist derzeit nicht verfügbar',
     sending: 'Audio wird transkribiert…', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', failed: 'Transkription fehlgeschlagen',
     browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Audiodatei wurde nicht gefunden', sharedReceived: 'Sprachnachricht von WhatsApp empfangen',
-    copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
+    copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', installedInfoSummary: 'Installation & Anleitung', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
     iosInstalledTitle: 'FckVoiceMsg ist auf deinem Home-Bildschirm.', iosAddTitle: 'FckVoiceMsg zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere FckVoiceMsg über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
     iosShowSteps: 'iPhone-Installationsschritte anzeigen', offlineFailed: 'Offline-Unterstützung konnte nicht gestartet werden', witReturned: 'Der Transkriptionsdienst meldet Status {status}'
   }
@@ -95,7 +102,7 @@ Object.assign(translations.de, {
 });
 
 Object.assign(translations.en, {
-  modeLabel: 'Transcription mode', externalMode: 'External AI', transformersMode: 'Local · Whisper (WebGPU)', webSpeechMode: 'Local · Web Speech API',
+  modeLabel: 'Transcription mode', externalMode: 'External · Wit.ai', whisperTinyMode: 'Local · Whisper Tiny (114 MB)', whisperBaseMode: 'Local · Whisper Base (197 MB)', whisperSmallMode: 'Local · Whisper Small (559 MB)', webSpeechMode: 'Local · Web Speech API',
   externalModeHint: 'Audio is sent to the transcription service.', transformersModeHint: 'Whisper runs on this device. The model is downloaded once and cached offline.', webSpeechModeHint: 'The browser recognizes the audio locally with its installed language pack.',
   localPreparing: 'Checking local speech recognition…', localDownloading: 'Downloading the browser language pack once…',
   localReady: 'Local transcription is ready', localUnsupported: 'Local transcription is not supported by this browser',
@@ -106,7 +113,7 @@ Object.assign(translations.en, {
 });
 
 Object.assign(translations.de, {
-  modeLabel: 'Transkriptionsmodus', externalMode: 'Externe KI', transformersMode: 'Lokal · Whisper (WebGPU)', webSpeechMode: 'Lokal · Web Speech API',
+  modeLabel: 'Transkriptionsmodus', externalMode: 'Extern · Wit.ai', whisperTinyMode: 'Lokal · Whisper Tiny (114 MB)', whisperBaseMode: 'Lokal · Whisper Base (197 MB)', whisperSmallMode: 'Lokal · Whisper Small (559 MB)', webSpeechMode: 'Lokal · Web Speech API',
   externalModeHint: 'Audio wird an den Transkriptionsdienst gesendet.', transformersModeHint: 'Whisper läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', webSpeechModeHint: 'Der Browser erkennt das Audio lokal mit seinem installierten Sprachpaket.',
   localPreparing: 'Lokale Spracherkennung wird geprüft…', localDownloading: 'Browser-Sprachpaket wird einmalig geladen…',
   localReady: 'Lokale Transkription ist bereit', localUnsupported: 'Lokale Transkription wird von diesem Browser nicht unterstützt',
@@ -118,8 +125,8 @@ Object.assign(translations.de, {
 
 const state = {
   file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
-  clientToken: '', witApps: null, language: 'en', mode: 'external', webGpuReady: false, localReadyLanguages: new Set(),
-  modeAvailability: { external: null, transformers: null, webspeech: null },
+  clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
+  modeAvailability: { external: null, 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null },
   status: { key: 'chooseFile', params: {}, type: '' }
 };
 
@@ -128,7 +135,13 @@ const elements = {
   fileName: $('#fileName'), fileDetails: $('#fileDetails'), transcribe: $('#transcribeButton'), statusRow: $('#statusRow'),
   statusText: $('#statusText'), resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
   languageSelect: $('#languageSelect'), transcriptionMode: $('#transcriptionMode'), modeHint: $('#modeHint'),
-  modeOptions: { external: $('#externalModeOption'), transformers: $('#transformersModeOption'), webspeech: $('#webSpeechModeOption') },
+  modeOptions: {
+    external: $('#externalModeOption'),
+    'whisper-tiny': $('#whisperTinyModeOption'),
+    'whisper-base': $('#whisperBaseModeOption'),
+    'whisper-small': $('#whisperSmallModeOption'),
+    webspeech: $('#webSpeechModeOption')
+  },
   toast: $('#toast')
 };
 
@@ -170,7 +183,7 @@ function updateFileDetails() {
 
 function modeIsReady() {
   if (state.mode === 'external') return Boolean(state.clientToken);
-  if (state.mode === 'transformers') return state.webGpuReady;
+  if (WHISPER_MODES[state.mode]) return state.webGpuReady;
   return supportsWebSpeechTranscription && state.localReadyLanguages.has(state.language);
 }
 
@@ -179,7 +192,11 @@ function updateTranscribeAvailability() {
 }
 
 function updateModeAvailabilityUi() {
-  const labelKeys = { external: 'externalMode', transformers: 'transformersMode', webspeech: 'webSpeechMode' };
+  const labelKeys = {
+    external: 'externalMode',
+    ...Object.fromEntries(Object.entries(WHISPER_MODES).map(([mode, config]) => [mode, config.labelKey])),
+    webspeech: 'webSpeechMode'
+  };
   for (const [mode, option] of Object.entries(elements.modeOptions)) {
     const availability = state.modeAvailability[mode];
     option.disabled = availability !== true;
@@ -191,14 +208,14 @@ function updateModeAvailabilityUi() {
 function updateModeUi() {
   updateModeAvailabilityUi();
   elements.transcriptionMode.value = state.mode;
-  const hintKey = state.mode === 'transformers' ? 'transformersModeHint' : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
+  const hintKey = WHISPER_MODES[state.mode] ? 'transformersModeHint' : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
   elements.modeHint.textContent = t(hintKey);
   updateTranscribeAvailability();
 }
 
 async function checkModeAvailability() {
   const language = state.language;
-  state.modeAvailability = { external: Boolean(state.clientToken), transformers: null, webspeech: null };
+  state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null };
   updateModeAvailabilityUi();
 
   const webGpuCheck = navigator.gpu
@@ -213,9 +230,9 @@ async function checkModeAvailability() {
   if (state.language !== language) return checkModeAvailability();
 
   state.webGpuReady = webGpuAvailable;
-  state.modeAvailability.transformers = webGpuAvailable;
+  for (const mode of Object.keys(WHISPER_MODES)) state.modeAvailability[mode] = webGpuAvailable;
   state.modeAvailability.webspeech = webSpeechAvailable;
-  const availableModes = ['external', 'transformers', 'webspeech'].filter((mode) => state.modeAvailability[mode]);
+  const availableModes = MODE_ORDER.filter((mode) => state.modeAvailability[mode]);
   const previousMode = state.mode;
   if (!state.modeAvailability[state.mode] && availableModes.length) state.mode = availableModes[0];
   updateModeUi();
@@ -225,9 +242,19 @@ async function checkModeAvailability() {
 
 function updateInstallUi() {
   const installed = isStandalone || state.installed;
-  $('.how-it-works').classList.toggle('hidden', installed);
-  $('#installPanel').classList.toggle('hidden', installed);
-  if (!isIos || installed) return;
+  const details = $('#installDetails');
+  const wasInstalled = details.classList.contains('installed');
+  details.classList.toggle('installed', installed);
+  if (installed && !wasInstalled) details.open = false;
+  if (!installed) details.open = true;
+
+  if (installed) {
+    elements.installButton.textContent = t('installed');
+    elements.installButton.disabled = true;
+    if (isIos) $('#iosHelpButton').classList.remove('hidden');
+    return;
+  }
+  if (!isIos) return;
   $('#installTitle').textContent = t(installed ? 'iosInstalledTitle' : 'iosAddTitle');
   $('#installDescription').textContent = t('iosInstallDescription');
   elements.installButton.textContent = t(installed ? 'installed' : 'iosShowSteps');
@@ -297,6 +324,14 @@ function initialLanguage() {
   } catch { /* storage may be disabled */ }
   const browserLanguage = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
   return browserLanguage.startsWith('de') ? 'de' : 'en';
+}
+
+function initialTranscriptionMode() {
+  try {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY);
+    if (MODE_ORDER.includes(saved)) return saved;
+  } catch { /* storage may be disabled */ }
+  return 'external';
 }
 
 function selectFile(file) {
@@ -418,23 +453,24 @@ async function ensureWebSpeechReady() {
 }
 
 async function setTranscriptionMode(mode) {
-  const requestedMode = ['external', 'transformers', 'webspeech'].includes(mode) ? mode : 'external';
+  const requestedMode = MODE_ORDER.includes(mode) ? mode : 'external';
   if (state.modeAvailability[requestedMode] !== true) {
-    setStatus(requestedMode === 'transformers' ? 'webGpuUnavailable' : requestedMode === 'webspeech' ? 'localUnsupported' : 'configMissing', 'error');
+    setStatus(WHISPER_MODES[requestedMode] ? 'webGpuUnavailable' : requestedMode === 'webspeech' ? 'localUnsupported' : 'configMissing', 'error');
     updateModeUi();
     return;
   }
   state.mode = requestedMode;
+  try { localStorage.setItem(MODE_STORAGE_KEY, state.mode); } catch { /* storage may be disabled */ }
   updateModeUi();
   if (state.mode === 'external') {
     setStatus(state.file ? (state.clientToken ? 'ready' : 'configMissing') : 'chooseFile', state.file && state.clientToken ? 'active' : state.file ? 'error' : '');
     return;
   }
-  if (state.mode === 'transformers') {
+  if (WHISPER_MODES[state.mode]) {
     if (!state.webGpuReady) {
       setStatus('webGpuUnavailable', 'error');
-      state.modeAvailability.transformers = false;
-      state.mode = ['external', 'webspeech'].find((candidate) => state.modeAvailability[candidate]) || 'external';
+      for (const whisperMode of Object.keys(WHISPER_MODES)) state.modeAvailability[whisperMode] = false;
+      state.mode = MODE_ORDER.find((candidate) => state.modeAvailability[candidate]) || 'external';
       updateModeUi();
       return;
     }
@@ -447,7 +483,7 @@ async function setTranscriptionMode(mode) {
     if (!state.file) setStatus('chooseFile');
   } catch (error) {
     setRawStatus(error.message || t('localUnsupported'));
-    state.mode = ['external', 'transformers', 'webspeech'].find((candidate) => state.modeAvailability[candidate]) || 'external';
+    state.mode = MODE_ORDER.find((candidate) => state.modeAvailability[candidate]) || 'external';
   } finally {
     elements.transcriptionMode.disabled = false;
     updateModeUi();
@@ -456,17 +492,25 @@ async function setTranscriptionMode(mode) {
 
 async function getWhisperPipeline() {
   if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
+  const model = WHISPER_MODES[state.mode]?.model;
+  if (!model) throw new Error(t('localUnsupported'));
   if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
   const transformers = await transformersModulePromise;
   transformers.env.useBrowserCache = true;
   transformers.env.cacheKey = 'fckvoicemsg-whisper-cache';
   transformers.env.allowLocalModels = false;
-  if (!whisperPipelinePromise) {
-    whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', WHISPER_MODEL, {
+  if (!whisperPipelinePromise || whisperPipelineModel !== model) {
+    if (whisperPipelinePromise) {
+      const previousPipeline = await whisperPipelinePromise.catch(() => null);
+      await previousPipeline?.dispose?.();
+    }
+    whisperPipelineModel = model;
+    whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', model, {
       device: 'webgpu',
       dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }
     }).catch((error) => {
       whisperPipelinePromise = null;
+      whisperPipelineModel = '';
       throw error;
     });
   }
@@ -569,9 +613,9 @@ async function transcribe() {
   elements.transcribe.classList.add('loading');
   elements.transcribe.disabled = true;
   elements.resultPanel.classList.add('hidden');
-  setStatus(state.mode === 'external' ? 'sending' : state.mode === 'transformers' ? 'whisperLoading' : 'webSpeechTranscribing', 'active');
+  setStatus(state.mode === 'external' ? 'sending' : WHISPER_MODES[state.mode] ? 'whisperLoading' : 'webSpeechTranscribing', 'active');
   try {
-    const transcript = state.mode === 'transformers'
+    const transcript = WHISPER_MODES[state.mode]
       ? await transcribeWithWhisper()
       : state.mode === 'webspeech'
         ? await transcribeWithWebSpeech(state.file)

@@ -65,8 +65,10 @@
       <div class="mode-control">
         <label for="transcriptionMode" data-i18n="modeLabel">Transcription mode</label>
         <select id="transcriptionMode">
-          <option id="externalModeOption" value="external" data-i18n="externalMode">External AI</option>
-          <option id="transformersModeOption" value="transformers" data-i18n="transformersMode">Local · Whisper (WebGPU)</option>
+          <option id="externalModeOption" value="external" data-i18n="externalMode">External · Wit.ai</option>
+          <option id="whisperTinyModeOption" value="whisper-tiny" data-i18n="whisperTinyMode">Local · Whisper Tiny (114 MB)</option>
+          <option id="whisperBaseModeOption" value="whisper-base" data-i18n="whisperBaseMode">Local · Whisper Base (197 MB)</option>
+          <option id="whisperSmallModeOption" value="whisper-small" data-i18n="whisperSmallMode">Local · Whisper Small (559 MB)</option>
           <option id="webSpeechModeOption" value="webspeech" data-i18n="webSpeechMode">Local · Web Speech API</option>
         </select>
         <p id="modeHint" data-i18n="externalModeHint">Audio is sent to the transcription service.</p>
@@ -97,6 +99,9 @@
       <div class="transcript" id="transcript" tabindex="0"></div>
     </section>
 
+    <details class="install-details" id="installDetails" open>
+      <summary data-i18n="installedInfoSummary">Installation &amp; usage guide</summary>
+
     <section class="how-it-works">
       <div class="section-intro">
         <span class="section-label" data-i18n="builtForPhone">Built for your phone</span>
@@ -119,6 +124,7 @@
         <button class="link-button hidden" id="iosHelpButton" type="button" data-i18n="iosGuideButton">iPhone setup &amp; Shortcut guide</button>
       </div>
     </section>
+    </details>
   </main>
 
   <footer>
