@@ -1,0 +1,9 @@
+{
+  "version": 20200513,
+  "zip-command": "zip transcription_private.zip transcription_private/app.json transcription_private/entities/*.json transcription_private/intents/*.json transcription_private/traits/*.json transcription_private/utterances/*.json transcription_private/composer/*.json",
+  "name": "transcription_private",
+  "lang": "en",
+  "timezone": "Europe/Berlin",
+  "AppID": 2589122638266330,
+  "ClientAccessToken": "V36DHEFCLQTOTJ2MOOCD7TD3N23YRQWY"
+}

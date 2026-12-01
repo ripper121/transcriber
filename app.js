@@ -1,13 +1,12 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { file: null, objectUrl: null, installPrompt: null, busy: false };
-const TOKEN_KEY = 'voiceink.witClientToken';
+const state = { file: null, objectUrl: null, installPrompt: null, busy: false, clientToken: '', witApp: null };
 
 const elements = {
   fileInput: $('#fileInput'), dropZone: $('#dropZone'), audioCard: $('#audioCard'),
   audioPlayer: $('#audioPlayer'), fileName: $('#fileName'), fileDetails: $('#fileDetails'),
   transcribe: $('#transcribeButton'), statusRow: $('#statusRow'), statusText: $('#statusText'),
-  resultPanel: $('#resultPanel'), transcript: $('#transcript'), settings: $('#settingsDialog'),
-  tokenInput: $('#tokenInput'), installButton: $('#installButton'), toast: $('#toast')
+  resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
+  witAppBadge: $('#witAppBadge'), witAppFooter: $('#witAppFooter'), toast: $('#toast')
 };
 
 function showToast(message) {
@@ -46,8 +45,8 @@ function selectFile(file) {
   elements.fileDetails.textContent = `${formatBytes(file.size)} · ${file.type || 'audio'}`;
   elements.dropZone.classList.add('hidden');
   elements.audioCard.classList.remove('hidden');
-  elements.transcribe.disabled = false;
-  setStatus('Ready to transcribe', 'active');
+  elements.transcribe.disabled = !state.clientToken;
+  setStatus(state.clientToken ? 'Ready to transcribe' : 'Loading Wit.ai configuration…', 'active');
 }
 
 function clearFile() {
@@ -61,10 +60,29 @@ function clearFile() {
   setStatus('Choose a voice message to begin');
 }
 
-function openSettings() {
-  elements.tokenInput.value = localStorage.getItem(TOKEN_KEY) || '';
-  elements.settings.showModal();
-  setTimeout(() => elements.tokenInput.focus(), 120);
+async function loadWitApp() {
+  try {
+    const response = await fetch('app.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`app.json returned ${response.status}`);
+    const config = await response.json();
+    if (!config.ClientAccessToken || typeof config.ClientAccessToken !== 'string') {
+      throw new Error('ClientAccessToken is missing from app.json');
+    }
+    state.witApp = config;
+    state.clientToken = config.ClientAccessToken.trim();
+    const language = config.lang || 'en';
+    document.documentElement.lang = language;
+    elements.witAppBadge.textContent = `${language.toUpperCase()} · Wit.ai`;
+    elements.witAppFooter.textContent = config.name || 'Wit.ai';
+    if (state.file) {
+      elements.transcribe.disabled = false;
+      setStatus('Ready to transcribe', 'active');
+    }
+  } catch (error) {
+    state.clientToken = '';
+    elements.transcribe.disabled = true;
+    setStatus(`Wit.ai configuration unavailable: ${error.message}`, 'error');
+  }
 }
 
 function parseWitPayloads(raw) {
@@ -89,8 +107,8 @@ function extractText(payloads) {
 
 async function transcribe() {
   if (!state.file || state.busy) return;
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token) { openSettings(); showToast('Add your Wit.ai Client Access Token first'); return; }
+  const token = state.clientToken;
+  if (!token) { setStatus('Wit.ai configuration is not available', 'error'); return; }
   state.busy = true;
   elements.transcribe.classList.add('loading');
   elements.transcribe.disabled = true;
@@ -149,10 +167,6 @@ for (const name of ['dragleave', 'drop']) elements.dropZone.addEventListener(nam
 elements.dropZone.addEventListener('drop', (event) => selectFile(event.dataTransfer.files[0]));
 $('#removeFile').addEventListener('click', clearFile);
 elements.transcribe.addEventListener('click', transcribe);
-$('#settingsButton').addEventListener('click', openSettings);
-$('#toggleToken').addEventListener('click', (event) => { const reveal = elements.tokenInput.type === 'password'; elements.tokenInput.type = reveal ? 'text' : 'password'; event.currentTarget.textContent = reveal ? 'Hide' : 'Show'; });
-$('#settingsForm').addEventListener('submit', (event) => { event.preventDefault(); const value = elements.tokenInput.value.trim(); if (!value) { showToast('Enter a client token'); return; } localStorage.setItem(TOKEN_KEY, value); elements.settings.close(); showToast('Wit.ai connection saved'); if (state.file) setStatus('Ready to transcribe', 'active'); });
-$('#clearToken').addEventListener('click', () => { localStorage.removeItem(TOKEN_KEY); elements.tokenInput.value = ''; showToast('Token cleared from this device'); });
 $('#copyButton').addEventListener('click', async () => { await navigator.clipboard.writeText(elements.transcript.textContent); showToast('Transcript copied'); });
 $('#shareButton').addEventListener('click', async () => { const text = elements.transcript.textContent; if (navigator.share) { try { await navigator.share({ title: 'Voice message transcript', text }); } catch { /* user cancelled */ } } else { await navigator.clipboard.writeText(text); showToast('Transcript copied'); } });
 
@@ -177,4 +191,5 @@ if (isIos) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('Offline support could not start', 'error'));
+loadWitApp();
 loadSharedFile();

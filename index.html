@@ -23,12 +23,7 @@
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span>VoiceInk</span>
     </a>
-    <div class="top-actions">
-      <span class="privacy-pill"><span></span> Direct to Wit.ai</span>
-      <button class="icon-button" id="settingsButton" type="button" aria-label="Open settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.63a1.7 1.7 0 0 0 1-1.56V3h4v.08a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.37 9a1.7 1.7 0 0 0 1.56 1H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-      </button>
-    </div>
+    <div class="top-actions"><span class="privacy-pill"><span></span><b id="witAppBadge">Loading Wit.ai…</b></span></div>
   </header>
 
   <main>
@@ -109,20 +104,7 @@
     </section>
   </main>
 
-  <footer><span>VoiceInk</span><p>Your audio is sent directly to Wit.ai. GitHub Pages never receives or stores it.</p></footer>
-
-  <dialog id="settingsDialog" class="sheet">
-    <form method="dialog" class="sheet-inner" id="settingsForm">
-      <button class="close-button" value="cancel" aria-label="Close settings">×</button>
-      <span class="section-label">Connection</span>
-      <h2>Connect your Wit.ai app</h2>
-      <p>Paste the <strong>Client Access Token</strong> from Wit.ai → Management → Settings. It stays in this browser only.</p>
-      <label for="tokenInput">Client Access Token</label>
-      <div class="token-field"><input id="tokenInput" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Enter token"><button id="toggleToken" type="button">Show</button></div>
-      <div class="sheet-actions"><button class="primary-button compact" id="saveToken" value="default">Save connection</button><button class="danger-button" id="clearToken" type="button">Clear token</button></div>
-      <p class="fine-print">Client tokens are intended for runtime requests, but anyone with device access may be able to inspect browser storage.</p>
-    </form>
-  </dialog>
+  <footer><span>VoiceInk</span><p>Your audio is sent directly to <strong id="witAppFooter">Wit.ai</strong>. GitHub Pages never receives or stores it.</p></footer>
 
   <dialog id="iosDialog" class="sheet">
     <div class="sheet-inner guide">
