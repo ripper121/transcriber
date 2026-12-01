@@ -7,21 +7,24 @@
   <meta name="description" content="Turn WhatsApp voice messages into readable text." id="metaDescription">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="VoiceInk">
+  <meta name="apple-mobile-web-app-title" content="FckVoiceMsg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
-  <title>VoiceInk — Voice messages, readable</title>
+  <title>FckVoiceMsg — Voice messages, readable</title>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
 
   <header class="topbar">
-    <a class="brand" href="./" aria-label="VoiceInk home" data-i18n-aria-label="brandHome">
+    <a class="brand" id="brandHome" href="./" aria-label="FckVoiceMsg home" aria-haspopup="true" aria-expanded="false" aria-controls="brandMeme" data-i18n-aria-label="brandHome">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <span>VoiceInk</span>
+      <span>FckVoiceMsg</span>
+      <span class="brand-popover" id="brandMeme" role="tooltip">
+        <img src="images/brand-meme.png" alt="Meme: Warum kannst du nicht einfach normal schreiben?">
+      </span>
     </a>
     <div class="top-actions">
       <label class="language-picker">
@@ -90,30 +93,30 @@
         <h2 data-i18n="threeTaps">Three taps from voice to text.</h2>
       </div>
       <div class="steps">
-        <article><span>01</span><h3 id="stepOneTitle" data-i18n="install">Install</h3><p id="stepOneText" data-i18n="installStep">Add VoiceInk to your home screen so it behaves like an app.</p></article>
-        <article><span>02</span><h3 id="stepTwoTitle" data-i18n="share">Share</h3><p id="stepTwoText" data-i18n="shareStep">On Android, share a WhatsApp voice message directly to VoiceInk.</p></article>
+        <article><span>01</span><h3 id="stepOneTitle" data-i18n="install">Install</h3><p id="stepOneText" data-i18n="installStep">Add FckVoiceMsg to your home screen so it behaves like an app.</p></article>
+        <article><span>02</span><h3 id="stepTwoTitle" data-i18n="share">Share</h3><p id="stepTwoText" data-i18n="shareStep">On Android, share a WhatsApp voice message directly to FckVoiceMsg.</p></article>
         <article><span>03</span><h3 id="stepThreeTitle" data-i18n="read">Read</h3><p id="stepThreeText" data-i18n="readStep">Copy, share, or quietly read the transcript in seconds.</p></article>
       </div>
     </section>
 
     <section class="install-panel" id="installPanel">
-      <div class="phone-visual" aria-hidden="true"><div class="phone-speaker"></div><div class="mini-app"><img src="icons/icon.svg" alt=""><span>VoiceInk</span></div><div class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="phone-visual" aria-hidden="true"><div class="phone-speaker"></div><div class="mini-app"><img src="icons/icon.svg" alt=""><span>FckVoiceMsg</span></div><div class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="install-copy">
         <span class="section-label" id="installLabel" data-i18n="installApp">Install the app</span>
-        <h2 id="installTitle" data-i18n="installTitle">Keep VoiceInk one tap away.</h2>
+        <h2 id="installTitle" data-i18n="installTitle">Keep FckVoiceMsg one tap away.</h2>
         <p id="installDescription" data-i18n="installDescription">Install it for the fastest route from WhatsApp to a transcript.</p>
-        <button class="install-button" id="installButton" type="button" data-i18n="installVoiceInk">Install VoiceInk</button>
+        <button class="install-button" id="installButton" type="button" data-i18n="installVoiceInk">Install FckVoiceMsg</button>
         <button class="link-button hidden" id="iosHelpButton" type="button" data-i18n="iosGuideButton">iPhone setup &amp; Shortcut guide</button>
       </div>
     </section>
   </main>
 
   <footer>
-    <span>VoiceInk <small class="app-version">v__APP_VERSION__</small></span>
+    <span>FckVoiceMsg <small class="app-version">v__APP_VERSION__</small></span>
     <nav class="footer-links" aria-label="Legal links">
       <a href="https://shop.strenuous.dev/Impressum/" target="_blank" rel="noopener noreferrer">Impressum</a>
     </nav>
-    <p data-i18n="footerPrivacy">Your audio is only processed for transcription and is not stored by VoiceInk.</p>
+    <p data-i18n="footerPrivacy">Your audio is only processed for transcription and is not stored by FckVoiceMsg.</p>
   </footer>
 
   <dialog id="iosDialog" class="sheet">
@@ -122,11 +125,11 @@
       <span class="section-label" data-i18n="iphoneSetup">iPhone setup</span>
       <h2 data-i18n="iphoneTitle">Make it feel at home on iOS.</h2>
       <ol>
-        <li><span>1</span><div><strong data-i18n="iosStep1Title">Install VoiceInk</strong><p data-i18n="iosStep1Text">Open this page in Safari, tap Share, then choose Add to Home Screen.</p></div></li>
+        <li><span>1</span><div><strong data-i18n="iosStep1Title">Install FckVoiceMsg</strong><p data-i18n="iosStep1Text">Open this page in Safari, tap Share, then choose Add to Home Screen.</p></div></li>
         <li><span>2</span><div><strong data-i18n="iosStep2Title">Save the voice message</strong><p data-i18n="iosStep2Text">In WhatsApp, share the voice message and choose Save to Files.</p></div></li>
-        <li><span>3</span><div><strong data-i18n="iosStep3Title">Open and choose</strong><p data-i18n="iosStep3Text">Launch VoiceInk and tap the upload area. Your recently saved audio is easy to select.</p></div></li>
+        <li><span>3</span><div><strong data-i18n="iosStep3Title">Open and choose</strong><p data-i18n="iosStep3Text">Launch FckVoiceMsg and tap the upload area. Your recently saved audio is easy to select.</p></div></li>
       </ol>
-      <details><summary data-i18n="shortcutTitle">Optional Shortcuts recipe</summary><p data-i18n="shortcutText">Create a Shortcut named “Send to VoiceInk” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in VoiceInk.</p></details>
+      <details><summary data-i18n="shortcutTitle">Optional Shortcuts recipe</summary><p data-i18n="shortcutText">Create a Shortcut named “Send to FckVoiceMsg” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in FckVoiceMsg.</p></details>
       <p class="fine-print" data-i18n="iosLimitation">Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.</p>
     </div>
   </dialog>

@@ -15,4 +15,4 @@ for (const target of targets) {
   if (!checkOnly) writeFileSync(path, source.replaceAll(placeholder, version));
 }
 
-console.log(`VoiceInk v${version}${checkOnly ? ' is ready to stamp' : ' stamped'}`);
+console.log(`FckVoiceMsg v${version}${checkOnly ? ' is ready to stamp' : ' stamped'}`);

@@ -6,51 +6,51 @@ const isStandalone = matchMedia('(display-mode: standalone)').matches || navigat
 
 const translations = {
   en: {
-    pageTitle: 'VoiceInk — Voice messages, readable', metaDescription: 'Turn WhatsApp voice messages into readable text.',
-    brandHome: 'VoiceInk home', languageLabel: 'Language', languageAria: 'Transcription and interface language', eyebrow: 'No more pressing play',
-    heroTitle: 'Voice messages,', heroEmphasis: 'made readable.', heroCopy: 'Share a WhatsApp voice note or choose an audio file. VoiceInk turns it into readable text.',
+    pageTitle: 'FckVoiceMsg — Voice messages, readable', metaDescription: 'Turn WhatsApp voice messages into readable text.',
+    brandHome: 'FckVoiceMsg home', languageLabel: 'Language', languageAria: 'Transcription and interface language', eyebrow: 'No more pressing play',
+    heroTitle: 'Voice messages,', heroEmphasis: 'made readable.', heroCopy: 'Share a WhatsApp voice note or choose an audio file. FckVoiceMsg turns it into readable text.',
     workspaceAria: 'Transcription workspace', dropTitle: 'Drop a voice message here', dropHint: 'or tap to choose audio from your device', audioFile: 'Audio file',
     remove: 'Remove', transcribe: 'Transcribe message', chooseFile: 'Choose a voice message to begin', transcriptLabel: 'Transcript', readyToRead: 'Ready to read',
     copy: 'Copy', share: 'Share', summarizeAria: 'Summarize transcript as TL;DR', builtForPhone: 'Built for your phone', threeTaps: 'Three taps from voice to text.', install: 'Install',
-    installStep: 'Add VoiceInk to your home screen so it behaves like an app.', shareStep: 'On Android, share a WhatsApp voice message directly to VoiceInk.',
-    read: 'Read', readStep: 'Copy, share, or quietly read the transcript in seconds.', installApp: 'Install the app', installTitle: 'Keep VoiceInk one tap away.',
-    installDescription: 'Install it for the fastest route from WhatsApp to a transcript.', installVoiceInk: 'Install VoiceInk', iosGuideButton: 'iPhone setup & Shortcut guide',
-    footerPrivacy: 'Your audio is only processed for transcription and is not stored by VoiceInk.', closeGuide: 'Close guide', iphoneSetup: 'iPhone setup',
-    iphoneTitle: 'Make it feel at home on iOS.', iosStep1Title: 'Install VoiceInk', iosStep1Text: 'Open this page in Safari, tap Share, then choose Add to Home Screen.',
+    installStep: 'Add FckVoiceMsg to your home screen so it behaves like an app.', shareStep: 'On Android, share a WhatsApp voice message directly to FckVoiceMsg.',
+    read: 'Read', readStep: 'Copy, share, or quietly read the transcript in seconds.', installApp: 'Install the app', installTitle: 'Keep FckVoiceMsg one tap away.',
+    installDescription: 'Install it for the fastest route from WhatsApp to a transcript.', installVoiceInk: 'Install FckVoiceMsg', iosGuideButton: 'iPhone setup & Shortcut guide',
+    footerPrivacy: 'Your audio is only processed for transcription and is not stored by FckVoiceMsg.', closeGuide: 'Close guide', iphoneSetup: 'iPhone setup',
+    iphoneTitle: 'Make it feel at home on iOS.', iosStep1Title: 'Install FckVoiceMsg', iosStep1Text: 'Open this page in Safari, tap Share, then choose Add to Home Screen.',
     iosStep2Title: 'Save the voice message', iosStep2Text: 'In WhatsApp, share the voice message and choose Save to Files.', iosStep3Title: 'Open and choose',
-    iosStep3Text: 'Launch VoiceInk and tap the upload area. Your recently saved audio is easy to select.', shortcutTitle: 'Optional Shortcuts recipe',
-    shortcutText: 'Create a Shortcut named “Send to VoiceInk” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in VoiceInk.',
+    iosStep3Text: 'Launch FckVoiceMsg and tap the upload area. Your recently saved audio is easy to select.', shortcutTitle: 'Optional Shortcuts recipe',
+    shortcutText: 'Create a Shortcut named “Send to FckVoiceMsg” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in FckVoiceMsg.',
     iosLimitation: 'Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.',
     ready: 'Ready to transcribe', loadingConfig: 'Preparing transcription…', unsupportedFile: 'Please choose a supported audio file', tooLarge: 'This file is larger than 25 MB',
     whatsappFile: 'WhatsApp voice message', configMissing: 'Transcription is currently unavailable', configUnavailable: 'Transcription is currently unavailable',
     sending: 'Transcribing audio…', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', failed: 'Transcription failed',
     browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared audio was not found', sharedReceived: 'Voice message received from WhatsApp',
-    copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'VoiceInk installed', browserInstall: 'Use your browser menu and choose “Install app”',
-    iosInstalledTitle: 'VoiceInk is on your Home Screen.', iosAddTitle: 'Add VoiceInk to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
+    copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', browserInstall: 'Use your browser menu and choose “Install app”',
+    iosInstalledTitle: 'FckVoiceMsg is on your Home Screen.', iosAddTitle: 'Add FckVoiceMsg to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
     iosShowSteps: 'Show iPhone install steps', offlineFailed: 'Offline support could not start', witReturned: 'The transcription service returned status {status}'
   },
   de: {
-    pageTitle: 'VoiceInk — Sprachnachrichten lesbar gemacht', metaDescription: 'WhatsApp-Sprachnachrichten in lesbaren Text umwandeln.',
-    brandHome: 'VoiceInk Startseite', languageLabel: 'Sprache', languageAria: 'Sprache für Transkription und Benutzeroberfläche', eyebrow: 'Nie wieder alles abspielen',
-    heroTitle: 'Sprachnachrichten,', heroEmphasis: 'lesbar gemacht.', heroCopy: 'Teile eine WhatsApp-Sprachnachricht oder wähle eine Audiodatei aus. VoiceInk wandelt sie in lesbaren Text um.',
+    pageTitle: 'FckVoiceMsg — Sprachnachrichten lesbar gemacht', metaDescription: 'WhatsApp-Sprachnachrichten in lesbaren Text umwandeln.',
+    brandHome: 'FckVoiceMsg Startseite', languageLabel: 'Sprache', languageAria: 'Sprache für Transkription und Benutzeroberfläche', eyebrow: 'Nie wieder alles abspielen',
+    heroTitle: 'Sprachnachrichten,', heroEmphasis: 'lesbar gemacht.', heroCopy: 'Teile eine WhatsApp-Sprachnachricht oder wähle eine Audiodatei aus. FckVoiceMsg wandelt sie in lesbaren Text um.',
     workspaceAria: 'Bereich für die Transkription', dropTitle: 'Sprachnachricht hier ablegen', dropHint: 'oder tippen, um eine Audiodatei auszuwählen', audioFile: 'Audiodatei',
     remove: 'Entfernen', transcribe: 'Nachricht transkribieren', chooseFile: 'Wähle zuerst eine Sprachnachricht aus', transcriptLabel: 'Transkript', readyToRead: 'Bereit zum Lesen',
     copy: 'Kopieren', share: 'Teilen', summarizeAria: 'Transkript als TL;DR zusammenfassen', builtForPhone: 'Für dein Smartphone gemacht', threeTaps: 'Mit drei Schritten von Sprache zu Text.', install: 'Installieren',
-    installStep: 'Füge VoiceInk zum Home-Bildschirm hinzu, damit es sich wie eine App verhält.', shareStep: 'Unter Android kannst du eine WhatsApp-Sprachnachricht direkt mit VoiceInk teilen.',
-    read: 'Lesen', readStep: 'Lies, kopiere oder teile das Transkript in wenigen Sekunden.', installApp: 'App installieren', installTitle: 'VoiceInk immer nur einen Tipp entfernt.',
-    installDescription: 'Installiere die App für den schnellsten Weg von WhatsApp zum Transkript.', installVoiceInk: 'VoiceInk installieren', iosGuideButton: 'iPhone-Einrichtung & Kurzbefehle',
-    footerPrivacy: 'Dein Audio wird nur zur Transkription verarbeitet und nicht von VoiceInk gespeichert.', closeGuide: 'Anleitung schließen', iphoneSetup: 'iPhone-Einrichtung',
-    iphoneTitle: 'VoiceInk auf iOS wie eine App nutzen.', iosStep1Title: 'VoiceInk installieren', iosStep1Text: 'Öffne diese Seite in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm.',
+    installStep: 'Füge FckVoiceMsg zum Home-Bildschirm hinzu, damit es sich wie eine App verhält.', shareStep: 'Unter Android kannst du eine WhatsApp-Sprachnachricht direkt mit FckVoiceMsg teilen.',
+    read: 'Lesen', readStep: 'Lies, kopiere oder teile das Transkript in wenigen Sekunden.', installApp: 'App installieren', installTitle: 'FckVoiceMsg immer nur einen Tipp entfernt.',
+    installDescription: 'Installiere die App für den schnellsten Weg von WhatsApp zum Transkript.', installVoiceInk: 'FckVoiceMsg installieren', iosGuideButton: 'iPhone-Einrichtung & Kurzbefehle',
+    footerPrivacy: 'Dein Audio wird nur zur Transkription verarbeitet und nicht von FckVoiceMsg gespeichert.', closeGuide: 'Anleitung schließen', iphoneSetup: 'iPhone-Einrichtung',
+    iphoneTitle: 'FckVoiceMsg auf iOS wie eine App nutzen.', iosStep1Title: 'FckVoiceMsg installieren', iosStep1Text: 'Öffne diese Seite in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm.',
     iosStep2Title: 'Sprachnachricht speichern', iosStep2Text: 'Teile die Sprachnachricht in WhatsApp und wähle In Dateien sichern.', iosStep3Title: 'Öffnen und auswählen',
-    iosStep3Text: 'Öffne VoiceInk und tippe auf den Upload-Bereich. Die zuletzt gespeicherte Audiodatei lässt sich dort auswählen.', shortcutTitle: 'Optionaler Kurzbefehl',
-    shortcutText: 'Erstelle einen Kurzbefehl namens „An VoiceInk senden“, der Medien aus dem Teilen-Menü annimmt, Datei sichern verwendet und anschließend mit URLs öffnen diese Seite öffnet. Die gespeicherte Datei muss in VoiceInk weiterhin ausgewählt werden.',
+    iosStep3Text: 'Öffne FckVoiceMsg und tippe auf den Upload-Bereich. Die zuletzt gespeicherte Audiodatei lässt sich dort auswählen.', shortcutTitle: 'Optionaler Kurzbefehl',
+    shortcutText: 'Erstelle einen Kurzbefehl namens „An FckVoiceMsg senden“, der Medien aus dem Teilen-Menü annimmt, Datei sichern verwendet und anschließend mit URLs öffnen diese Seite öffnet. Die gespeicherte Datei muss in FckVoiceMsg weiterhin ausgewählt werden.',
     iosLimitation: 'Safari kann eine installierte PWA derzeit nicht als Ziel für Dateien im Teilen-Menü registrieren. Eine vollautomatische Übergabe benötigt eine native Share-Erweiterung oder ein Upload-Backend.',
     ready: 'Bereit zum Transkribieren', loadingConfig: 'Transkription wird vorbereitet…', unsupportedFile: 'Bitte wähle eine unterstützte Audiodatei aus', tooLarge: 'Die Datei ist größer als 25 MB',
     whatsappFile: 'WhatsApp-Sprachnachricht', configMissing: 'Die Transkription ist derzeit nicht verfügbar', configUnavailable: 'Die Transkription ist derzeit nicht verfügbar',
     sending: 'Audio wird transkribiert…', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', failed: 'Transkription fehlgeschlagen',
     browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Audiodatei wurde nicht gefunden', sharedReceived: 'Sprachnachricht von WhatsApp empfangen',
-    copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'VoiceInk wurde installiert', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
-    iosInstalledTitle: 'VoiceInk ist auf deinem Home-Bildschirm.', iosAddTitle: 'VoiceInk zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere VoiceInk über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
+    copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
+    iosInstalledTitle: 'FckVoiceMsg ist auf deinem Home-Bildschirm.', iosAddTitle: 'FckVoiceMsg zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere FckVoiceMsg über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
     iosShowSteps: 'iPhone-Installationsschritte anzeigen', offlineFailed: 'Offline-Unterstützung konnte nicht gestartet werden', witReturned: 'Der Transkriptionsdienst meldet Status {status}'
   }
 };
@@ -58,26 +58,26 @@ const translations = {
 Object.assign(translations.en, {
   iosBuiltForPhone: 'Built for your iPhone',
   iosThreeTaps: 'Three steps from WhatsApp to text.',
-  iosInstallStep: 'In Safari, add VoiceInk to your Home Screen.',
+  iosInstallStep: 'In Safari, add FckVoiceMsg to your Home Screen.',
   iosShareTitle: 'Save',
   iosShareStep: 'In WhatsApp, share the voice message and save it to Files.',
-  iosReadStep: 'Open VoiceInk, choose the saved audio, and read the transcript.',
+  iosReadStep: 'Open FckVoiceMsg, choose the saved audio, and read the transcript.',
   androidBuiltForPhone: 'Built for Android',
-  androidInstallStep: 'Install VoiceInk from Chrome so it behaves like an app.',
-  androidShareStep: 'Share a WhatsApp voice message directly to VoiceInk.',
+  androidInstallStep: 'Install FckVoiceMsg from Chrome so it behaves like an app.',
+  androidShareStep: 'Share a WhatsApp voice message directly to FckVoiceMsg.',
   androidReadStep: 'Transcribe, copy, or share the text in seconds.'
 });
 
 Object.assign(translations.de, {
   iosBuiltForPhone: 'F\u00fcr dein iPhone gemacht',
   iosThreeTaps: 'In drei Schritten von WhatsApp zum Text.',
-  iosInstallStep: 'F\u00fcge VoiceInk in Safari zum Home-Bildschirm hinzu.',
+  iosInstallStep: 'F\u00fcge FckVoiceMsg in Safari zum Home-Bildschirm hinzu.',
   iosShareTitle: 'Sichern',
   iosShareStep: 'Teile die Sprachnachricht in WhatsApp und sichere sie in Dateien.',
-  iosReadStep: '\u00d6ffne VoiceInk, w\u00e4hle das gespeicherte Audio und lies das Transkript.',
+  iosReadStep: '\u00d6ffne FckVoiceMsg, w\u00e4hle das gespeicherte Audio und lies das Transkript.',
   androidBuiltForPhone: 'F\u00fcr Android gemacht',
-  androidInstallStep: 'Installiere VoiceInk \u00fcber Chrome, damit es sich wie eine App verh\u00e4lt.',
-  androidShareStep: 'Teile eine WhatsApp-Sprachnachricht direkt mit VoiceInk.',
+  androidInstallStep: 'Installiere FckVoiceMsg \u00fcber Chrome, damit es sich wie eine App verh\u00e4lt.',
+  androidShareStep: 'Teile eine WhatsApp-Sprachnachricht direkt mit FckVoiceMsg.',
   androidReadStep: 'Transkribiere, kopiere oder teile den Text in wenigen Sekunden.'
 });
 
@@ -343,7 +343,7 @@ async function transcribe() {
 async function loadSharedFile() {
   const params = new URLSearchParams(location.search);
   const shareId = params.get('share');
-  if (!shareId || !('caches' in window)) return;
+  if (!shareId || !('caches' in window)) return false;
   try {
     const cache = await caches.open('voiceink-shares');
     const requestUrl = new URL(`shared-audio/${encodeURIComponent(shareId)}`, location.href).href;
@@ -355,10 +355,32 @@ async function loadSharedFile() {
     await cache.delete(requestUrl);
     history.replaceState({}, '', location.pathname);
     showToast(t('sharedReceived'));
-  } catch (error) { setRawStatus(error.message); }
+    return true;
+  } catch (error) {
+    setRawStatus(error.message);
+    return false;
+  }
 }
 
 elements.languageSelect.addEventListener('change', () => setLanguage(elements.languageSelect.value));
+const brandHome = $('#brandHome');
+const touchBrand = matchMedia('(hover: none), (pointer: coarse)');
+brandHome.addEventListener('click', (event) => {
+  if (!touchBrand.matches) return;
+  event.preventDefault();
+  const isOpen = brandHome.classList.toggle('show-meme');
+  brandHome.setAttribute('aria-expanded', String(isOpen));
+});
+document.addEventListener('click', (event) => {
+  if (!brandHome.classList.contains('show-meme') || brandHome.contains(event.target)) return;
+  brandHome.classList.remove('show-meme');
+  brandHome.setAttribute('aria-expanded', 'false');
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  brandHome.classList.remove('show-meme');
+  brandHome.setAttribute('aria-expanded', 'false');
+});
 elements.dropZone.addEventListener('click', () => elements.fileInput.click());
 elements.dropZone.addEventListener('keydown', (event) => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); elements.fileInput.click(); } });
 elements.fileInput.addEventListener('change', () => selectFile(elements.fileInput.files[0]));
@@ -392,7 +414,18 @@ elements.installButton.addEventListener('click', async () => {
 $('#iosHelpButton').addEventListener('click', () => $('#iosDialog').showModal());
 $('#closeIosDialog').addEventListener('click', () => $('#iosDialog').close());
 
-setLanguage(initialLanguage(), false);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('offlineFailed', 'error'));
-loadWitApps();
-loadSharedFile();
+async function initialize() {
+  setLanguage(initialLanguage(), false);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('offlineFailed', 'error'));
+
+  await loadWitApps();
+  const sharedFileReceived = await loadSharedFile();
+  if (!sharedFileReceived) return;
+  if (!state.clientToken) {
+    setStatus('configMissing', 'error');
+    return;
+  }
+  await transcribe();
+}
+
+initialize();

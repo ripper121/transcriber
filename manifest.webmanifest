@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "VoiceInk — Voice Message Transcriber",
-  "short_name": "VoiceInk",
+  "name": "FckVoiceMsg — Voice Message Transcriber",
+  "short_name": "FckVoiceMsg",
   "description": "Turn WhatsApp voice messages into readable text.",
   "start_url": "./",
   "scope": "./",

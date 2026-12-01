@@ -1,4 +1,4 @@
-name: Deploy VoiceInk to GitHub Pages
+name: Deploy FckVoiceMsg to GitHub Pages
 
 on:
   push:
