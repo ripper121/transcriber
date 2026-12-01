@@ -105,6 +105,13 @@ function extractText(payloads) {
   return [...new Set(texts)].join(' ').replace(/\s+/g, ' ').trim();
 }
 
+function getWitContentType(file) {
+  const suppliedType = (file.type || '').split(';', 1)[0].trim().toLowerCase();
+  const isOpus = /\.(opus|ogg|oga)$/i.test(file.name)
+    || ['audio/opus', 'audio/ogg', 'application/ogg'].includes(suppliedType);
+  return isOpus ? 'audio/opus' : (suppliedType || 'audio/ogg');
+}
+
 async function transcribe() {
   if (!state.file || state.busy) return;
   const token = state.clientToken;
@@ -115,8 +122,7 @@ async function transcribe() {
   elements.resultPanel.classList.add('hidden');
   setStatus('Sending audio directly to Wit.ai…', 'active');
   try {
-    const detectedType = state.file.type || (/\.opus$/i.test(state.file.name) ? 'audio/opus' : 'audio/ogg');
-    const contentType = detectedType.split(';', 1)[0].trim().toLowerCase();
+    const contentType = getWitContentType(state.file);
     const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: state.file
     });
