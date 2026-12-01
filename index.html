@@ -62,6 +62,16 @@
         <button class="text-button" id="removeFile" type="button" data-i18n="remove">Remove</button>
       </div>
 
+      <div class="mode-control">
+        <label for="transcriptionMode" data-i18n="modeLabel">Transcription mode</label>
+        <select id="transcriptionMode">
+          <option id="externalModeOption" value="external" data-i18n="externalMode">External AI</option>
+          <option id="transformersModeOption" value="transformers" data-i18n="transformersMode">Local · Whisper (WebGPU)</option>
+          <option id="webSpeechModeOption" value="webspeech" data-i18n="webSpeechMode">Local · Web Speech API</option>
+        </select>
+        <p id="modeHint" data-i18n="externalModeHint">Audio is sent to the transcription service.</p>
+      </div>
+
       <button class="primary-button" id="transcribeButton" type="button" disabled>
         <span class="button-label" data-i18n="transcribe">Transcribe message</span>
         <span class="button-loader" aria-hidden="true"></span>

@@ -1,5 +1,6 @@
-const STATIC_CACHE = 'voiceink-static-v10';
+const STATIC_CACHE = 'voiceink-static-v11';
 const SHARE_CACHE = 'voiceink-shares';
+const TRANSFORMERS_CACHE = 'fckvoicemsg-transformers-runtime-v1';
 const APP_SHELL = ['./', './index.html', './styles.css', './app.js', './app.json', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './images/brand-meme.png'];
 
 self.addEventListener('install', (event) => event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())));
@@ -23,7 +24,18 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (event.request.method !== 'GET') return;
+  if (url.origin === 'https://cdn.jsdelivr.net') {
+    event.respondWith(caches.open(TRANSFORMERS_CACHE).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request, response.clone());
+      return response;
+    }));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
     if (response.ok && event.request.destination !== 'document') caches.open(STATIC_CACHE).then((cache) => cache.put(event.request, response.clone()));
     return response;

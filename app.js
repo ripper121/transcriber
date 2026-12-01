@@ -3,6 +3,19 @@ const SUPPORTED_LANGUAGES = ['de', 'en'];
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /android/i.test(navigator.userAgent);
 const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const LocalSpeechRecognition = window.SpeechRecognition;
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const supportsWebSpeechTranscription = Boolean(
+  LocalSpeechRecognition
+  && typeof LocalSpeechRecognition.available === 'function'
+  && typeof LocalSpeechRecognition.install === 'function'
+  && 'processLocally' in LocalSpeechRecognition.prototype
+  && AudioContextClass
+);
+const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const WHISPER_MODEL = 'onnx-community/whisper-tiny';
+let transformersModulePromise;
+let whisperPipelinePromise;
 
 const translations = {
   en: {
@@ -81,16 +94,42 @@ Object.assign(translations.de, {
   androidReadStep: 'Transkribiere, kopiere oder teile den Text in wenigen Sekunden.'
 });
 
+Object.assign(translations.en, {
+  modeLabel: 'Transcription mode', externalMode: 'External AI', transformersMode: 'Local · Whisper (WebGPU)', webSpeechMode: 'Local · Web Speech API',
+  externalModeHint: 'Audio is sent to the transcription service.', transformersModeHint: 'Whisper runs on this device. The model is downloaded once and cached offline.', webSpeechModeHint: 'The browser recognizes the audio locally with its installed language pack.',
+  localPreparing: 'Checking local speech recognition…', localDownloading: 'Downloading the browser language pack once…',
+  localReady: 'Local transcription is ready', localUnsupported: 'Local transcription is not supported by this browser',
+  localFailed: 'Local transcription failed', localDecodeFailed: 'This audio format cannot be decoded locally by the browser',
+  whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…',
+  webSpeechTranscribing: 'The Web Speech API is transcribing locally…', webGpuUnavailable: 'WebGPU is not supported by this browser',
+  unavailableSuffix: 'not available', checkingSuffix: 'checking…', noModeAvailable: 'No transcription mode is available in this browser'
+});
+
+Object.assign(translations.de, {
+  modeLabel: 'Transkriptionsmodus', externalMode: 'Externe KI', transformersMode: 'Lokal · Whisper (WebGPU)', webSpeechMode: 'Lokal · Web Speech API',
+  externalModeHint: 'Audio wird an den Transkriptionsdienst gesendet.', transformersModeHint: 'Whisper läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', webSpeechModeHint: 'Der Browser erkennt das Audio lokal mit seinem installierten Sprachpaket.',
+  localPreparing: 'Lokale Spracherkennung wird geprüft…', localDownloading: 'Browser-Sprachpaket wird einmalig geladen…',
+  localReady: 'Lokale Transkription ist bereit', localUnsupported: 'Lokale Transkription wird von diesem Browser nicht unterstützt',
+  localFailed: 'Lokale Transkription fehlgeschlagen', localDecodeFailed: 'Dieses Audioformat kann der Browser lokal nicht dekodieren',
+  whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…',
+  webSpeechTranscribing: 'Die Web Speech API transkribiert lokal…', webGpuUnavailable: 'WebGPU wird von diesem Browser nicht unterstützt',
+  unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar'
+});
+
 const state = {
   file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
-  clientToken: '', witApps: null, language: 'en', status: { key: 'chooseFile', params: {}, type: '' }
+  clientToken: '', witApps: null, language: 'en', mode: 'external', webGpuReady: false, localReadyLanguages: new Set(),
+  modeAvailability: { external: null, transformers: null, webspeech: null },
+  status: { key: 'chooseFile', params: {}, type: '' }
 };
 
 const elements = {
   fileInput: $('#fileInput'), dropZone: $('#dropZone'), audioCard: $('#audioCard'), audioPlayer: $('#audioPlayer'),
   fileName: $('#fileName'), fileDetails: $('#fileDetails'), transcribe: $('#transcribeButton'), statusRow: $('#statusRow'),
   statusText: $('#statusText'), resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
-  languageSelect: $('#languageSelect'), toast: $('#toast')
+  languageSelect: $('#languageSelect'), transcriptionMode: $('#transcriptionMode'), modeHint: $('#modeHint'),
+  modeOptions: { external: $('#externalModeOption'), transformers: $('#transformersModeOption'), webspeech: $('#webSpeechModeOption') },
+  toast: $('#toast')
 };
 
 function t(key, params = {}) {
@@ -127,6 +166,61 @@ function formatBytes(bytes) {
 function updateFileDetails() {
   if (!state.file) return;
   elements.fileDetails.textContent = `${formatBytes(state.file.size)} · ${state.file.type || 'audio'}`;
+}
+
+function modeIsReady() {
+  if (state.mode === 'external') return Boolean(state.clientToken);
+  if (state.mode === 'transformers') return state.webGpuReady;
+  return supportsWebSpeechTranscription && state.localReadyLanguages.has(state.language);
+}
+
+function updateTranscribeAvailability() {
+  elements.transcribe.disabled = !state.file || state.busy || !modeIsReady();
+}
+
+function updateModeAvailabilityUi() {
+  const labelKeys = { external: 'externalMode', transformers: 'transformersMode', webspeech: 'webSpeechMode' };
+  for (const [mode, option] of Object.entries(elements.modeOptions)) {
+    const availability = state.modeAvailability[mode];
+    option.disabled = availability !== true;
+    const suffix = availability === false ? ` — ${t('unavailableSuffix')}` : availability === null ? ` — ${t('checkingSuffix')}` : '';
+    option.textContent = `${t(labelKeys[mode])}${suffix}`;
+  }
+}
+
+function updateModeUi() {
+  updateModeAvailabilityUi();
+  elements.transcriptionMode.value = state.mode;
+  const hintKey = state.mode === 'transformers' ? 'transformersModeHint' : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
+  elements.modeHint.textContent = t(hintKey);
+  updateTranscribeAvailability();
+}
+
+async function checkModeAvailability() {
+  const language = state.language;
+  state.modeAvailability = { external: Boolean(state.clientToken), transformers: null, webspeech: null };
+  updateModeAvailabilityUi();
+
+  const webGpuCheck = navigator.gpu
+    ? navigator.gpu.requestAdapter().then(Boolean).catch(() => false)
+    : Promise.resolve(false);
+  const webSpeechCheck = supportsWebSpeechTranscription
+    ? LocalSpeechRecognition.available({ langs: [language === 'de' ? 'de-DE' : 'en-US'], processLocally: true })
+      .then((availability) => availability !== 'unavailable')
+      .catch(() => false)
+    : Promise.resolve(false);
+  const [webGpuAvailable, webSpeechAvailable] = await Promise.all([webGpuCheck, webSpeechCheck]);
+  if (state.language !== language) return checkModeAvailability();
+
+  state.webGpuReady = webGpuAvailable;
+  state.modeAvailability.transformers = webGpuAvailable;
+  state.modeAvailability.webspeech = webSpeechAvailable;
+  const availableModes = ['external', 'transformers', 'webspeech'].filter((mode) => state.modeAvailability[mode]);
+  const previousMode = state.mode;
+  if (!state.modeAvailability[state.mode] && availableModes.length) state.mode = availableModes[0];
+  updateModeUi();
+  if (!availableModes.length) setStatus('noModeAvailable', 'error');
+  else if (state.mode !== previousMode) setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
 }
 
 function updateInstallUi() {
@@ -169,6 +263,7 @@ function applyTranslations() {
   if (state.status.raw) elements.statusText.textContent = state.status.raw;
   else elements.statusText.textContent = t(state.status.key, state.status.params);
   updateFileDetails();
+  updateModeUi();
   updateInstallUi();
   updatePlatformGuide();
 }
@@ -177,13 +272,13 @@ function selectWitApp() {
   const config = state.witApps?.[state.language];
   if (!config || typeof config.ClientAccessToken !== 'string' || !config.ClientAccessToken.trim()) {
     state.clientToken = '';
-    elements.transcribe.disabled = true;
-    setStatus('configMissing', 'error');
+    updateTranscribeAvailability();
+    if (state.mode === 'external') setStatus('configMissing', 'error');
     return;
   }
   state.clientToken = config.ClientAccessToken.trim();
-  elements.transcribe.disabled = !state.file || state.busy;
-  setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
+  updateTranscribeAvailability();
+  if (state.mode === 'external') setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
 }
 
 function setLanguage(language, persist = true) {
@@ -221,8 +316,8 @@ function selectFile(file) {
   updateFileDetails();
   elements.dropZone.classList.add('hidden');
   elements.audioCard.classList.remove('hidden');
-  elements.transcribe.disabled = !state.clientToken;
-  setStatus(state.clientToken ? 'ready' : 'loadingConfig', 'active');
+  updateTranscribeAvailability();
+  setStatus(modeIsReady() ? 'ready' : state.mode === 'external' ? 'loadingConfig' : 'localPreparing', 'active');
 }
 
 function clearFile() {
@@ -233,7 +328,7 @@ function clearFile() {
   elements.fileInput.value = '';
   elements.dropZone.classList.remove('hidden');
   elements.audioCard.classList.add('hidden');
-  elements.transcribe.disabled = true;
+  updateTranscribeAvailability();
   setStatus('chooseFile');
 }
 
@@ -247,8 +342,8 @@ async function loadWitApps() {
     selectWitApp();
   } catch (error) {
     state.clientToken = '';
-    elements.transcribe.disabled = true;
-    setRawStatus(`${t('configUnavailable')}: ${error.message}`);
+    updateTranscribeAvailability();
+    if (state.mode === 'external') setRawStatus(`${t('configUnavailable')}: ${error.message}`);
   }
 }
 
@@ -303,28 +398,184 @@ function getWitContentType(file) {
   return isOpus ? 'audio/opus' : (suppliedType || 'audio/ogg');
 }
 
+function webSpeechOptions() {
+  return { langs: [state.language === 'de' ? 'de-DE' : 'en-US'], processLocally: true };
+}
+
+async function ensureWebSpeechReady() {
+  if (!supportsWebSpeechTranscription) throw new Error(t('localUnsupported'));
+  if (state.localReadyLanguages.has(state.language)) return;
+  setStatus('localPreparing', 'active');
+  const options = webSpeechOptions();
+  const availability = await LocalSpeechRecognition.available(options);
+  if (availability === 'unavailable') throw new Error(t('localUnsupported'));
+  if (availability !== 'available') {
+    setStatus('localDownloading', 'active');
+    if (!await LocalSpeechRecognition.install(options)) throw new Error(t('localUnsupported'));
+  }
+  state.localReadyLanguages.add(state.language);
+  setStatus('localReady', 'active');
+}
+
+async function setTranscriptionMode(mode) {
+  const requestedMode = ['external', 'transformers', 'webspeech'].includes(mode) ? mode : 'external';
+  if (state.modeAvailability[requestedMode] !== true) {
+    setStatus(requestedMode === 'transformers' ? 'webGpuUnavailable' : requestedMode === 'webspeech' ? 'localUnsupported' : 'configMissing', 'error');
+    updateModeUi();
+    return;
+  }
+  state.mode = requestedMode;
+  updateModeUi();
+  if (state.mode === 'external') {
+    setStatus(state.file ? (state.clientToken ? 'ready' : 'configMissing') : 'chooseFile', state.file && state.clientToken ? 'active' : state.file ? 'error' : '');
+    return;
+  }
+  if (state.mode === 'transformers') {
+    if (!state.webGpuReady) {
+      setStatus('webGpuUnavailable', 'error');
+      state.modeAvailability.transformers = false;
+      state.mode = ['external', 'webspeech'].find((candidate) => state.modeAvailability[candidate]) || 'external';
+      updateModeUi();
+      return;
+    }
+    setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
+    return;
+  }
+  elements.transcriptionMode.disabled = true;
+  try {
+    await ensureWebSpeechReady();
+    if (!state.file) setStatus('chooseFile');
+  } catch (error) {
+    setRawStatus(error.message || t('localUnsupported'));
+    state.mode = ['external', 'transformers', 'webspeech'].find((candidate) => state.modeAvailability[candidate]) || 'external';
+  } finally {
+    elements.transcriptionMode.disabled = false;
+    updateModeUi();
+  }
+}
+
+async function getWhisperPipeline() {
+  if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
+  if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
+  const transformers = await transformersModulePromise;
+  transformers.env.useBrowserCache = true;
+  transformers.env.cacheKey = 'fckvoicemsg-whisper-cache';
+  transformers.env.allowLocalModels = false;
+  if (!whisperPipelinePromise) {
+    whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', WHISPER_MODEL, {
+      device: 'webgpu',
+      dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }
+    }).catch((error) => {
+      whisperPipelinePromise = null;
+      throw error;
+    });
+  }
+  return whisperPipelinePromise;
+}
+
+async function transcribeExternally(file) {
+  const token = state.clientToken;
+  if (!token) throw new Error(t('configMissing'));
+  const contentType = getWitContentType(file);
+  const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: file
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    let detail = t('witReturned', { status: response.status });
+    try { detail = JSON.parse(raw).error || detail; } catch { /* use status */ }
+    throw new Error(detail);
+  }
+  return extractText(parseWitPayloads(raw));
+}
+
+async function transcribeWithWhisper() {
+  setStatus('whisperLoading', 'active');
+  const whisper = await getWhisperPipeline();
+  setStatus('whisperTranscribing', 'active');
+  const result = await whisper(state.objectUrl, {
+    language: state.language === 'de' ? 'german' : 'english',
+    task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
+  });
+  return result?.text?.trim() || '';
+}
+
+async function transcribeWithWebSpeech(file) {
+  await ensureWebSpeechReady();
+  if (!AudioContextClass) throw new Error(t('localUnsupported'));
+  const context = new AudioContextClass();
+  let source;
+  let recognition;
+  let track;
+  let timeout;
+  try {
+    await context.resume();
+    let audioBuffer;
+    try { audioBuffer = await context.decodeAudioData(await file.arrayBuffer()); }
+    catch { throw new Error(t('localDecodeFailed')); }
+    const destination = context.createMediaStreamDestination();
+    source = context.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(destination);
+    [track] = destination.stream.getAudioTracks();
+    if (!track) throw new Error(t('localUnsupported'));
+    if ('contentHint' in track) track.contentHint = 'speech-recognition';
+    recognition = new LocalSpeechRecognition();
+    recognition.lang = webSpeechOptions().langs[0];
+    recognition.processLocally = true;
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    return await new Promise((resolve, reject) => {
+      const results = new Map();
+      let settled = false;
+      const finish = (callback, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        callback(value);
+      };
+      recognition.addEventListener('result', (event) => {
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const text = event.results[index][0]?.transcript?.trim();
+          if (text) results.set(index, text);
+        }
+      });
+      recognition.addEventListener('error', (event) => finish(reject, new Error(event.error === 'no-speech' ? t('noSpeech') : `${t('localFailed')}: ${event.error}`)));
+      recognition.addEventListener('end', () => finish(resolve, [...results.values()].join(' ').replace(/\s+/g, ' ').trim()));
+      source.addEventListener('ended', () => setTimeout(() => { if (!settled) recognition.stop(); }, 600), { once: true });
+      timeout = setTimeout(() => { recognition.abort(); finish(reject, new Error(t('localFailed'))); }, Math.max(15000, audioBuffer.duration * 1000 + 15000));
+      try {
+        recognition.start(track);
+        source.start(context.currentTime + 0.1);
+      } catch (error) {
+        finish(reject, new Error(`${t('localUnsupported')}: ${error.message}`));
+      }
+    });
+  } finally {
+    try { source?.stop(); } catch { /* source already ended */ }
+    track?.stop();
+    clearTimeout(timeout);
+    await context.close().catch(() => {});
+  }
+}
+
 async function transcribe() {
   if (!state.file || state.busy) return;
-  const token = state.clientToken;
-  if (!token) { setStatus('configMissing', 'error'); return; }
+  if (!modeIsReady()) { setStatus(state.mode === 'external' ? 'configMissing' : 'localUnsupported', 'error'); return; }
   state.busy = true;
   elements.languageSelect.disabled = true;
+  elements.transcriptionMode.disabled = true;
   elements.transcribe.classList.add('loading');
   elements.transcribe.disabled = true;
   elements.resultPanel.classList.add('hidden');
-  setStatus('sending', 'active');
+  setStatus(state.mode === 'external' ? 'sending' : state.mode === 'transformers' ? 'whisperLoading' : 'webSpeechTranscribing', 'active');
   try {
-    const contentType = getWitContentType(state.file);
-    const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: state.file
-    });
-    const raw = await response.text();
-    if (!response.ok) {
-      let detail = t('witReturned', { status: response.status });
-      try { detail = JSON.parse(raw).error || detail; } catch { /* use status */ }
-      throw new Error(detail);
-    }
-    const transcript = extractText(parseWitPayloads(raw));
+    const transcript = state.mode === 'transformers'
+      ? await transcribeWithWhisper()
+      : state.mode === 'webspeech'
+        ? await transcribeWithWebSpeech(state.file)
+        : await transcribeExternally(state.file);
     if (!transcript) throw new Error(t('noSpeech'));
     elements.transcript.textContent = transcript;
     elements.resultPanel.classList.remove('hidden');
@@ -332,13 +583,14 @@ async function transcribe() {
     elements.resultPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (error) {
     const message = error.message || t('failed');
-    const hint = error instanceof TypeError ? ` ${t('browserBlocked')}` : '';
+    const hint = state.mode === 'external' && error instanceof TypeError ? ` ${t('browserBlocked')}` : '';
     setRawStatus(`${message}.${hint}`.replace('..', '.'));
   } finally {
     state.busy = false;
     elements.languageSelect.disabled = false;
+    elements.transcriptionMode.disabled = false;
     elements.transcribe.classList.remove('loading');
-    elements.transcribe.disabled = !state.file || !state.clientToken;
+    updateTranscribeAvailability();
   }
 }
 
@@ -364,7 +616,12 @@ async function loadSharedFile() {
   }
 }
 
-elements.languageSelect.addEventListener('change', () => setLanguage(elements.languageSelect.value));
+elements.languageSelect.addEventListener('change', async () => {
+  setLanguage(elements.languageSelect.value);
+  await checkModeAvailability();
+  if (state.mode === 'webspeech') await setTranscriptionMode('webspeech');
+});
+elements.transcriptionMode.addEventListener('change', () => setTranscriptionMode(elements.transcriptionMode.value));
 const brandHome = $('#brandHome');
 const touchBrand = matchMedia('(hover: none), (pointer: coarse)');
 brandHome.addEventListener('click', (event) => {
@@ -421,10 +678,11 @@ async function initialize() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('offlineFailed', 'error'));
 
   await loadWitApps();
+  await checkModeAvailability();
   const sharedFileReceived = await loadSharedFile();
   if (!sharedFileReceived) return;
-  if (!state.clientToken) {
-    setStatus('configMissing', 'error');
+  if (!modeIsReady()) {
+    setStatus(state.mode === 'external' ? 'configMissing' : 'localUnsupported', 'error');
     return;
   }
   await transcribe();
