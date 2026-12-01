@@ -1,0 +1,180 @@
+const $ = (selector) => document.querySelector(selector);
+const state = { file: null, objectUrl: null, installPrompt: null, busy: false };
+const TOKEN_KEY = 'voiceink.witClientToken';
+
+const elements = {
+  fileInput: $('#fileInput'), dropZone: $('#dropZone'), audioCard: $('#audioCard'),
+  audioPlayer: $('#audioPlayer'), fileName: $('#fileName'), fileDetails: $('#fileDetails'),
+  transcribe: $('#transcribeButton'), statusRow: $('#statusRow'), statusText: $('#statusText'),
+  resultPanel: $('#resultPanel'), transcript: $('#transcript'), settings: $('#settingsDialog'),
+  tokenInput: $('#tokenInput'), installButton: $('#installButton'), toast: $('#toast')
+};
+
+function showToast(message) {
+  elements.toast.textContent = message;
+  elements.toast.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => elements.toast.classList.remove('show'), 2400);
+}
+
+function setStatus(message, type = '') {
+  elements.statusText.textContent = message;
+  elements.statusRow.className = `status-row ${type}`.trim();
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes)) return 'Audio file';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const index = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), units.length - 1);
+  return `${(bytes / (1024 ** index)).toFixed(index ? 1 : 0)} ${units[index]}`;
+}
+
+function selectFile(file) {
+  if (!file || (!file.type.startsWith('audio/') && !/\.(opus|ogg|oga|m4a|mp3|wav)$/i.test(file.name))) {
+    setStatus('Please choose a supported audio file', 'error');
+    return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    setStatus('This file is larger than 25 MB', 'error');
+    return;
+  }
+  if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.file = file;
+  state.objectUrl = URL.createObjectURL(file);
+  elements.audioPlayer.src = state.objectUrl;
+  elements.fileName.textContent = file.name || 'WhatsApp voice message';
+  elements.fileDetails.textContent = `${formatBytes(file.size)} · ${file.type || 'audio'}`;
+  elements.dropZone.classList.add('hidden');
+  elements.audioCard.classList.remove('hidden');
+  elements.transcribe.disabled = false;
+  setStatus('Ready to transcribe', 'active');
+}
+
+function clearFile() {
+  if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.file = null; state.objectUrl = null;
+  elements.audioPlayer.removeAttribute('src');
+  elements.fileInput.value = '';
+  elements.dropZone.classList.remove('hidden');
+  elements.audioCard.classList.add('hidden');
+  elements.transcribe.disabled = true;
+  setStatus('Choose a voice message to begin');
+}
+
+function openSettings() {
+  elements.tokenInput.value = localStorage.getItem(TOKEN_KEY) || '';
+  elements.settings.showModal();
+  setTimeout(() => elements.tokenInput.focus(), 120);
+}
+
+function parseWitPayloads(raw) {
+  const payloads = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const text = line.trim();
+    if (!text) continue;
+    try { payloads.push(JSON.parse(text)); } catch { /* partial stream line */ }
+  }
+  if (!payloads.length) {
+    try { payloads.push(JSON.parse(raw)); } catch { /* handled by caller */ }
+  }
+  return payloads;
+}
+
+function extractText(payloads) {
+  const final = [...payloads].reverse().find((item) => item.type === 'FINAL_TRANSCRIPTION' && item.text);
+  if (final) return final.text.trim();
+  const texts = payloads.map((item) => item.text?.trim()).filter(Boolean);
+  return [...new Set(texts)].join(' ').replace(/\s+/g, ' ').trim();
+}
+
+async function transcribe() {
+  if (!state.file || state.busy) return;
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) { openSettings(); showToast('Add your Wit.ai Client Access Token first'); return; }
+  state.busy = true;
+  elements.transcribe.classList.add('loading');
+  elements.transcribe.disabled = true;
+  elements.resultPanel.classList.add('hidden');
+  setStatus('Sending audio directly to Wit.ai…', 'active');
+  try {
+    const contentType = state.file.type || (/\.opus$/i.test(state.file.name) ? 'audio/opus' : 'audio/ogg');
+    const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: state.file
+    });
+    const raw = await response.text();
+    if (!response.ok) {
+      let detail = `Wit.ai returned ${response.status}`;
+      try { detail = JSON.parse(raw).error || detail; } catch { /* use status */ }
+      throw new Error(detail);
+    }
+    const transcript = extractText(parseWitPayloads(raw));
+    if (!transcript) throw new Error('No speech was recognized in this recording');
+    elements.transcript.textContent = transcript;
+    elements.resultPanel.classList.remove('hidden');
+    setStatus('Transcription complete', 'active');
+    elements.resultPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (error) {
+    const corsHint = error instanceof TypeError ? ' Browser access to Wit.ai was blocked; check your connection and token.' : '';
+    setStatus(`${error.message || 'Transcription failed'}.${corsHint}`.replace('..', '.'), 'error');
+  } finally {
+    state.busy = false;
+    elements.transcribe.classList.remove('loading');
+    elements.transcribe.disabled = !state.file;
+  }
+}
+
+async function loadSharedFile() {
+  const params = new URLSearchParams(location.search);
+  const shareId = params.get('share');
+  if (!shareId || !('caches' in window)) return;
+  try {
+    const cache = await caches.open('voiceink-shares');
+    const requestUrl = new URL(`shared-audio/${encodeURIComponent(shareId)}`, location.href).href;
+    const response = await cache.match(requestUrl);
+    if (!response) throw new Error('Shared audio was not found');
+    const blob = await response.blob();
+    const name = decodeURIComponent(response.headers.get('X-VoiceInk-Name') || 'whatsapp-voice-message.opus');
+    selectFile(new File([blob], name, { type: blob.type || 'audio/ogg' }));
+    await cache.delete(requestUrl);
+    history.replaceState({}, '', location.pathname);
+    showToast('Voice message received from WhatsApp');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+
+elements.dropZone.addEventListener('click', () => elements.fileInput.click());
+elements.dropZone.addEventListener('keydown', (event) => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); elements.fileInput.click(); } });
+elements.fileInput.addEventListener('change', () => selectFile(elements.fileInput.files[0]));
+for (const name of ['dragenter', 'dragover']) elements.dropZone.addEventListener(name, (event) => { event.preventDefault(); elements.dropZone.classList.add('dragging'); });
+for (const name of ['dragleave', 'drop']) elements.dropZone.addEventListener(name, (event) => { event.preventDefault(); elements.dropZone.classList.remove('dragging'); });
+elements.dropZone.addEventListener('drop', (event) => selectFile(event.dataTransfer.files[0]));
+$('#removeFile').addEventListener('click', clearFile);
+elements.transcribe.addEventListener('click', transcribe);
+$('#settingsButton').addEventListener('click', openSettings);
+$('#toggleToken').addEventListener('click', (event) => { const reveal = elements.tokenInput.type === 'password'; elements.tokenInput.type = reveal ? 'text' : 'password'; event.currentTarget.textContent = reveal ? 'Hide' : 'Show'; });
+$('#settingsForm').addEventListener('submit', (event) => { event.preventDefault(); const value = elements.tokenInput.value.trim(); if (!value) { showToast('Enter a client token'); return; } localStorage.setItem(TOKEN_KEY, value); elements.settings.close(); showToast('Wit.ai connection saved'); if (state.file) setStatus('Ready to transcribe', 'active'); });
+$('#clearToken').addEventListener('click', () => { localStorage.removeItem(TOKEN_KEY); elements.tokenInput.value = ''; showToast('Token cleared from this device'); });
+$('#copyButton').addEventListener('click', async () => { await navigator.clipboard.writeText(elements.transcript.textContent); showToast('Transcript copied'); });
+$('#shareButton').addEventListener('click', async () => { const text = elements.transcript.textContent; if (navigator.share) { try { await navigator.share({ title: 'Voice message transcript', text }); } catch { /* user cancelled */ } } else { await navigator.clipboard.writeText(text); showToast('Transcript copied'); } });
+
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); state.installPrompt = event; elements.installButton.disabled = false; });
+window.addEventListener('appinstalled', () => { state.installPrompt = null; elements.installButton.textContent = 'Installed'; elements.installButton.disabled = true; showToast('VoiceInk installed'); });
+elements.installButton.addEventListener('click', async () => {
+  if (state.installPrompt) { state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt = null; return; }
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { $('#iosDialog').showModal(); return; }
+  showToast('Use your browser menu and choose “Install app”');
+});
+$('#iosHelpButton').addEventListener('click', () => $('#iosDialog').showModal());
+$('#closeIosDialog').addEventListener('click', () => $('#iosDialog').close());
+
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (isIos) {
+  $('#installTitle').textContent = isStandalone ? 'VoiceInk is on your Home Screen.' : 'Add VoiceInk to your Home Screen.';
+  $('#installDescription').textContent = 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.';
+  elements.installButton.textContent = isStandalone ? 'Installed' : 'Show iPhone install steps';
+  elements.installButton.disabled = Boolean(isStandalone);
+  $('#iosHelpButton').classList.remove('hidden');
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('Offline support could not start', 'error'));
+loadSharedFile();
