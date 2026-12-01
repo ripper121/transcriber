@@ -16,7 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/configure-pages@v5
+      - name: Stamp application version
+        run: node scripts/prepare-pages.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .
