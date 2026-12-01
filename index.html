@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101423">
-  <meta name="description" content="Turn WhatsApp voice messages into readable text with Wit.ai.">
+  <meta name="description" content="Turn WhatsApp voice messages into readable text with Wit.ai." id="metaDescription">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="VoiceInk">
@@ -19,28 +19,37 @@
   <div class="ambient ambient-two"></div>
 
   <header class="topbar">
-    <a class="brand" href="./" aria-label="VoiceInk home">
+    <a class="brand" href="./" aria-label="VoiceInk home" data-i18n-aria-label="brandHome">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span>VoiceInk</span>
     </a>
-    <div class="top-actions"><span class="privacy-pill"><span></span><b id="witAppBadge">Loading Wit.ai…</b></span></div>
+    <div class="top-actions">
+      <label class="language-picker">
+        <span data-i18n="languageLabel">Language</span>
+        <select id="languageSelect" aria-label="Transcription and interface language" data-i18n-aria-label="languageAria">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <span class="privacy-pill"><span></span><b id="witAppBadge">Loading Wit.ai…</b></span>
+    </div>
   </header>
 
   <main>
     <section class="hero">
-      <div class="eyebrow"><span></span> No more pressing play</div>
-      <h1>Voice messages,<br><em>made readable.</em></h1>
-      <p class="hero-copy">Share a WhatsApp voice note or choose an audio file. VoiceInk turns it into text while your audio goes directly to your own Wit.ai app.</p>
+      <div class="eyebrow"><span></span><span data-i18n="eyebrow">No more pressing play</span></div>
+      <h1><span data-i18n="heroTitle">Voice messages,</span><br><em data-i18n="heroEmphasis">made readable.</em></h1>
+      <p class="hero-copy" data-i18n="heroCopy">Share a WhatsApp voice note or choose an audio file. VoiceInk turns it into text while your audio goes directly to Wit.ai.</p>
     </section>
 
-    <section class="workspace" aria-label="Transcription workspace">
+    <section class="workspace" aria-label="Transcription workspace" data-i18n-aria-label="workspaceAria">
       <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-describedby="dropHint">
         <input id="fileInput" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav" hidden>
         <div class="upload-orbit" aria-hidden="true">
           <svg viewBox="0 0 32 32"><path d="M16 21V7m0 0-5 5m5-5 5 5M7 20v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
         </div>
-        <h2>Drop a voice message here</h2>
-        <p id="dropHint">or tap to choose audio from your device</p>
+        <h2 data-i18n="dropTitle">Drop a voice message here</h2>
+        <p id="dropHint" data-i18n="dropHint">or tap to choose audio from your device</p>
         <span class="format-note">OPUS · OGG · M4A · MP3 · WAV</span>
       </div>
 
@@ -50,31 +59,31 @@
         </div>
         <div class="file-meta">
           <strong id="fileName">voice-message.opus</strong>
-          <span id="fileDetails">Audio file</span>
+          <span id="fileDetails" data-i18n="audioFile">Audio file</span>
         </div>
         <audio id="audioPlayer" controls></audio>
-        <button class="text-button" id="removeFile" type="button">Remove</button>
+        <button class="text-button" id="removeFile" type="button" data-i18n="remove">Remove</button>
       </div>
 
       <button class="primary-button" id="transcribeButton" type="button" disabled>
-        <span class="button-label">Transcribe message</span>
+        <span class="button-label" data-i18n="transcribe">Transcribe message</span>
         <span class="button-loader" aria-hidden="true"></span>
       </button>
 
       <div class="status-row" id="statusRow" aria-live="polite">
-        <span class="status-dot"></span><span id="statusText">Choose a voice message to begin</span>
+        <span class="status-dot"></span><span id="statusText" data-i18n="chooseFile">Choose a voice message to begin</span>
       </div>
     </section>
 
     <section class="result-panel hidden" id="resultPanel" aria-live="polite">
       <div class="result-heading">
         <div>
-          <span class="section-label">Transcript</span>
-          <h2>Ready to read</h2>
+          <span class="section-label" data-i18n="transcriptLabel">Transcript</span>
+          <h2 data-i18n="readyToRead">Ready to read</h2>
         </div>
         <div class="result-actions">
-          <button class="secondary-button" id="copyButton" type="button">Copy</button>
-          <button class="secondary-button" id="shareButton" type="button">Share</button>
+          <button class="secondary-button" id="copyButton" type="button" data-i18n="copy">Copy</button>
+          <button class="secondary-button" id="shareButton" type="button" data-i18n="share">Share</button>
         </div>
       </div>
       <div class="transcript" id="transcript" tabindex="0"></div>
@@ -82,42 +91,42 @@
 
     <section class="how-it-works">
       <div class="section-intro">
-        <span class="section-label">Built for your phone</span>
-        <h2>Three taps from voice to text.</h2>
+        <span class="section-label" data-i18n="builtForPhone">Built for your phone</span>
+        <h2 data-i18n="threeTaps">Three taps from voice to text.</h2>
       </div>
       <div class="steps">
-        <article><span>01</span><h3>Install</h3><p>Add VoiceInk to your home screen so it behaves like an app.</p></article>
-        <article><span>02</span><h3>Share</h3><p>On Android, share a WhatsApp voice message directly to VoiceInk.</p></article>
-        <article><span>03</span><h3>Read</h3><p>Copy, share, or quietly read the transcript in seconds.</p></article>
+        <article><span>01</span><h3 data-i18n="install">Install</h3><p data-i18n="installStep">Add VoiceInk to your home screen so it behaves like an app.</p></article>
+        <article><span>02</span><h3 data-i18n="share">Share</h3><p data-i18n="shareStep">On Android, share a WhatsApp voice message directly to VoiceInk.</p></article>
+        <article><span>03</span><h3 data-i18n="read">Read</h3><p data-i18n="readStep">Copy, share, or quietly read the transcript in seconds.</p></article>
       </div>
     </section>
 
     <section class="install-panel" id="installPanel">
       <div class="phone-visual" aria-hidden="true"><div class="phone-speaker"></div><div class="mini-app"><img src="icons/icon.svg" alt=""><span>VoiceInk</span></div><div class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="install-copy">
-        <span class="section-label" id="installLabel">Install the app</span>
-        <h2 id="installTitle">Keep VoiceInk one tap away.</h2>
-        <p id="installDescription">Install it for the fastest route from WhatsApp to a transcript.</p>
-        <button class="install-button" id="installButton" type="button">Install VoiceInk</button>
-        <button class="link-button hidden" id="iosHelpButton" type="button">iPhone setup & Shortcut guide</button>
+        <span class="section-label" id="installLabel" data-i18n="installApp">Install the app</span>
+        <h2 id="installTitle" data-i18n="installTitle">Keep VoiceInk one tap away.</h2>
+        <p id="installDescription" data-i18n="installDescription">Install it for the fastest route from WhatsApp to a transcript.</p>
+        <button class="install-button" id="installButton" type="button" data-i18n="installVoiceInk">Install VoiceInk</button>
+        <button class="link-button hidden" id="iosHelpButton" type="button" data-i18n="iosGuideButton">iPhone setup &amp; Shortcut guide</button>
       </div>
     </section>
   </main>
 
-  <footer><span>VoiceInk <small class="app-version">v__APP_VERSION__</small></span><p>Your audio is sent directly to <strong id="witAppFooter">Wit.ai</strong>. GitHub Pages never receives or stores it.</p></footer>
+  <footer><span>VoiceInk <small class="app-version">v__APP_VERSION__</small></span><p><span data-i18n="footerPrefix">Your audio is sent directly to</span> <strong id="witAppFooter">Wit.ai</strong>. <span data-i18n="footerSuffix">GitHub Pages never receives or stores it.</span></p></footer>
 
   <dialog id="iosDialog" class="sheet">
     <div class="sheet-inner guide">
-      <button class="close-button" id="closeIosDialog" aria-label="Close guide">×</button>
-      <span class="section-label">iPhone setup</span>
-      <h2>Make it feel at home on iOS.</h2>
+      <button class="close-button" id="closeIosDialog" aria-label="Close guide" data-i18n-aria-label="closeGuide">×</button>
+      <span class="section-label" data-i18n="iphoneSetup">iPhone setup</span>
+      <h2 data-i18n="iphoneTitle">Make it feel at home on iOS.</h2>
       <ol>
-        <li><span>1</span><div><strong>Install VoiceInk</strong><p>Open this page in Safari, tap Share, then choose <em>Add to Home Screen</em>.</p></div></li>
-        <li><span>2</span><div><strong>Save the voice message</strong><p>In WhatsApp, share the voice message and choose <em>Save to Files</em>.</p></div></li>
-        <li><span>3</span><div><strong>Open and choose</strong><p>Launch VoiceInk and tap the upload area. Your recently saved audio is easy to select.</p></div></li>
+        <li><span>1</span><div><strong data-i18n="iosStep1Title">Install VoiceInk</strong><p data-i18n="iosStep1Text">Open this page in Safari, tap Share, then choose Add to Home Screen.</p></div></li>
+        <li><span>2</span><div><strong data-i18n="iosStep2Title">Save the voice message</strong><p data-i18n="iosStep2Text">In WhatsApp, share the voice message and choose Save to Files.</p></div></li>
+        <li><span>3</span><div><strong data-i18n="iosStep3Title">Open and choose</strong><p data-i18n="iosStep3Text">Launch VoiceInk and tap the upload area. Your recently saved audio is easy to select.</p></div></li>
       </ol>
-      <details><summary>Optional Shortcuts recipe</summary><p>Create a Shortcut named “Send to VoiceInk” that receives Media from the Share Sheet, uses <strong>Save File</strong>, then <strong>Open URLs</strong> with this page’s address. iOS still requires you to choose the saved file in VoiceInk.</p></details>
-      <p class="fine-print">Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.</p>
+      <details><summary data-i18n="shortcutTitle">Optional Shortcuts recipe</summary><p data-i18n="shortcutText">Create a Shortcut named “Send to VoiceInk” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in VoiceInk.</p></details>
+      <p class="fine-print" data-i18n="iosLimitation">Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.</p>
     </div>
   </dialog>
 

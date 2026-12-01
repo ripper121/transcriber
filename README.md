@@ -7,9 +7,10 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 ## How to use
 
 1. Open VoiceInk using the link above.
-2. Tap the upload area and choose a WhatsApp voice message or audio file.
-3. Tap **Transcribe message**.
-4. Read, copy, or share the transcript.
+2. Choose **Deutsch** or **English**. VoiceInk initially follows your browser language and remembers your selection.
+3. Tap the upload area and choose a WhatsApp voice message or audio file.
+4. Tap **Transcribe message**.
+5. Read, copy, or share the transcript.
 
 ## Install on Android
 
