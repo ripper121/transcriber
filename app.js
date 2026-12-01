@@ -2,7 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const SUPPORTED_LANGUAGES = ['de', 'en'];
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /android/i.test(navigator.userAgent);
-const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 const translations = {
   en: {
@@ -130,8 +130,10 @@ function updateFileDetails() {
 }
 
 function updateInstallUi() {
-  if (!isIos) return;
   const installed = isStandalone || state.installed;
+  $('.how-it-works').classList.toggle('hidden', installed);
+  $('#installPanel').classList.toggle('hidden', installed);
+  if (!isIos || installed) return;
   $('#installTitle').textContent = t(installed ? 'iosInstalledTitle' : 'iosAddTitle');
   $('#installDescription').textContent = t('iosInstallDescription');
   elements.installButton.textContent = t(installed ? 'installed' : 'iosShowSteps');
