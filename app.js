@@ -47,7 +47,7 @@ const translations = {
     browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared audio was not found', sharedReceived: 'Voice message received from WhatsApp',
     copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', installedInfoSummary: 'Installation & usage guide', browserInstall: 'Use your browser menu and choose “Install app”',
     iosInstalledTitle: 'FckVoiceMsg is on your Home Screen.', iosAddTitle: 'Add FckVoiceMsg to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
-    iosShowSteps: 'Show iPhone install steps', offlineFailed: 'Offline support could not start', witReturned: 'The transcription service returned status {status}'
+    iosShowSteps: 'Show iPhone install steps', offlineFailed: 'Offline support could not start', updateInstalling: 'A new version is being installed…', witReturned: 'The transcription service returned status {status}'
   },
   de: {
     pageTitle: 'FckVoiceMsg — Sprachnachrichten lesbar gemacht', metaDescription: 'WhatsApp-Sprachnachrichten in lesbaren Text umwandeln.',
@@ -71,7 +71,7 @@ const translations = {
     browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Audiodatei wurde nicht gefunden', sharedReceived: 'Sprachnachricht von WhatsApp empfangen',
     copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', installedInfoSummary: 'Installation & Anleitung', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
     iosInstalledTitle: 'FckVoiceMsg ist auf deinem Home-Bildschirm.', iosAddTitle: 'FckVoiceMsg zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere FckVoiceMsg über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
-    iosShowSteps: 'iPhone-Installationsschritte anzeigen', offlineFailed: 'Offline-Unterstützung konnte nicht gestartet werden', witReturned: 'Der Transkriptionsdienst meldet Status {status}'
+    iosShowSteps: 'iPhone-Installationsschritte anzeigen', offlineFailed: 'Offline-Unterstützung konnte nicht gestartet werden', updateInstalling: 'Eine neue Version wird installiert…', witReturned: 'Der Transkriptionsdienst meldet Status {status}'
   }
 };
 
@@ -109,7 +109,12 @@ Object.assign(translations.en, {
   localFailed: 'Local transcription failed', localDecodeFailed: 'This audio format cannot be decoded locally by the browser',
   whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…',
   webSpeechTranscribing: 'The Web Speech API is transcribing locally…', webGpuUnavailable: 'WebGPU is not supported by this browser',
-  unavailableSuffix: 'not available', checkingSuffix: 'checking…', noModeAvailable: 'No transcription mode is available in this browser'
+  unavailableSuffix: 'not available', checkingSuffix: 'checking…', noModeAvailable: 'No transcription mode is available in this browser',
+  languagePackChecking: '{language} language pack ({code}): checking…', languagePackAvailable: '{language} language pack ({code}): installed',
+  languagePackDownloadable: '{language} language pack ({code}): available to download', languagePackDownloading: '{language} language pack ({code}): downloading…',
+  languagePackUnavailable: '{language} language pack ({code}): not offered by this browser', languagePackApiUnavailable: 'Installable Web Speech language packs are not supported by this browser',
+  installLanguagePack: 'Install {language} language pack', languagePackInstallFailed: 'Language pack installation failed', languagePackInstallFirst: 'Install the {language} language pack first',
+  german: 'German', english: 'English'
 });
 
 Object.assign(translations.de, {
@@ -120,12 +125,18 @@ Object.assign(translations.de, {
   localFailed: 'Lokale Transkription fehlgeschlagen', localDecodeFailed: 'Dieses Audioformat kann der Browser lokal nicht dekodieren',
   whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…',
   webSpeechTranscribing: 'Die Web Speech API transkribiert lokal…', webGpuUnavailable: 'WebGPU wird von diesem Browser nicht unterstützt',
-  unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar'
+  unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar',
+  languagePackChecking: '{language}-Sprachpaket ({code}): wird geprüft…', languagePackAvailable: '{language}-Sprachpaket ({code}): installiert',
+  languagePackDownloadable: '{language}-Sprachpaket ({code}): kann heruntergeladen werden', languagePackDownloading: '{language}-Sprachpaket ({code}): wird heruntergeladen…',
+  languagePackUnavailable: '{language}-Sprachpaket ({code}): wird von diesem Browser nicht angeboten', languagePackApiUnavailable: 'Installierbare Web-Speech-Sprachpakete werden von diesem Browser nicht unterstützt',
+  installLanguagePack: '{language}-Sprachpaket installieren', languagePackInstallFailed: 'Installation des Sprachpakets fehlgeschlagen', languagePackInstallFirst: 'Installiere zuerst das {language}-Sprachpaket',
+  german: 'Deutsch', english: 'Englisch'
 });
 
 const state = {
   file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
+  webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
   modeAvailability: { external: null, 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null },
   status: { key: 'chooseFile', params: {}, type: '' }
 };
@@ -135,6 +146,7 @@ const elements = {
   fileName: $('#fileName'), fileDetails: $('#fileDetails'), transcribe: $('#transcribeButton'), statusRow: $('#statusRow'),
   statusText: $('#statusText'), resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
   languageSelect: $('#languageSelect'), transcriptionMode: $('#transcriptionMode'), modeHint: $('#modeHint'),
+  languagePackStatus: $('#languagePackStatus'), languagePackStatusText: $('#languagePackStatusText'), installLanguagePack: $('#installLanguagePackButton'),
   modeOptions: {
     external: $('#externalModeOption'),
     'whisper-tiny': $('#whisperTinyModeOption'),
@@ -161,12 +173,20 @@ function setStatus(key, type = '', params = {}) {
   state.status = { key, params, type };
   elements.statusText.textContent = t(key, params);
   elements.statusRow.className = `status-row ${type}`.trim();
+  updateStatusRowVisibility();
 }
 
 function setRawStatus(message, type = 'error') {
   state.status = { raw: message, type };
   elements.statusText.textContent = message;
   elements.statusRow.className = `status-row ${type}`.trim();
+  updateStatusRowVisibility();
+}
+
+function updateStatusRowVisibility() {
+  const languagePackExplainsStatus = state.mode === 'webspeech'
+    && state.webSpeechAvailability !== 'available';
+  elements.statusRow.classList.toggle('hidden', languagePackExplainsStatus);
 }
 
 function formatBytes(bytes) {
@@ -199,10 +219,38 @@ function updateModeAvailabilityUi() {
   };
   for (const [mode, option] of Object.entries(elements.modeOptions)) {
     const availability = state.modeAvailability[mode];
-    option.disabled = availability !== true;
+    option.disabled = mode === 'webspeech' ? false : availability !== true;
     const suffix = availability === false ? ` — ${t('unavailableSuffix')}` : availability === null ? ` — ${t('checkingSuffix')}` : '';
     option.textContent = `${t(labelKeys[mode])}${suffix}`;
   }
+}
+
+function webSpeechLanguage() {
+  return state.language === 'de'
+    ? { code: 'de-DE', name: t('german') }
+    : { code: 'en-US', name: t('english') };
+}
+
+function updateLanguagePackUi() {
+  const { code, name: language } = webSpeechLanguage();
+  const status = supportsWebSpeechTranscription ? state.webSpeechAvailability : 'unsupported';
+  const keyByStatus = {
+    checking: 'languagePackChecking',
+    available: 'languagePackAvailable',
+    downloadable: 'languagePackDownloadable',
+    downloading: 'languagePackDownloading',
+    unavailable: 'languagePackUnavailable',
+    unsupported: 'languagePackApiUnavailable'
+  };
+  const hidden = state.mode === 'webspeech' ? '' : ' hidden';
+  elements.languagePackStatus.className = `language-pack-status ${state.webSpeechError ? 'error' : status}${hidden}`;
+  elements.languagePackStatusText.textContent = state.webSpeechError || t(keyByStatus[status] || 'languagePackUnavailable', { language, code });
+  const canInstall = status === 'downloadable';
+  elements.installLanguagePack.classList.toggle('hidden', !canInstall && !state.webSpeechInstalling);
+  elements.installLanguagePack.disabled = state.webSpeechInstalling;
+  elements.installLanguagePack.textContent = state.webSpeechInstalling
+    ? t('languagePackDownloading', { language, code })
+    : t('installLanguagePack', { language });
 }
 
 function updateModeUi() {
@@ -210,11 +258,15 @@ function updateModeUi() {
   elements.transcriptionMode.value = state.mode;
   const hintKey = WHISPER_MODES[state.mode] ? 'transformersModeHint' : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
   elements.modeHint.textContent = t(hintKey);
+  updateLanguagePackUi();
+  updateStatusRowVisibility();
   updateTranscribeAvailability();
 }
 
 async function checkModeAvailability() {
   const language = state.language;
+  state.webSpeechAvailability = supportsWebSpeechTranscription ? 'checking' : 'unsupported';
+  state.webSpeechError = '';
   state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null };
   updateModeAvailabilityUi();
 
@@ -223,11 +275,16 @@ async function checkModeAvailability() {
     : Promise.resolve(false);
   const webSpeechCheck = supportsWebSpeechTranscription
     ? LocalSpeechRecognition.available({ langs: [language === 'de' ? 'de-DE' : 'en-US'], processLocally: true })
-      .then((availability) => availability !== 'unavailable')
-      .catch(() => false)
-    : Promise.resolve(false);
-  const [webGpuAvailable, webSpeechAvailable] = await Promise.all([webGpuCheck, webSpeechCheck]);
+      .catch((error) => ({ error }))
+    : Promise.resolve('unsupported');
+  const [webGpuAvailable, webSpeechResult] = await Promise.all([webGpuCheck, webSpeechCheck]);
   if (state.language !== language) return checkModeAvailability();
+
+  const webSpeechAvailable = typeof webSpeechResult === 'string' && webSpeechResult !== 'unavailable' && webSpeechResult !== 'unsupported';
+  state.webSpeechAvailability = typeof webSpeechResult === 'string' ? webSpeechResult : 'unavailable';
+  state.webSpeechError = webSpeechResult?.error ? `${webSpeechResult.error.name || t('languagePackInstallFailed')}: ${webSpeechResult.error.message || t('localUnsupported')}` : '';
+  if (state.webSpeechAvailability === 'available') state.localReadyLanguages.add(language);
+  else state.localReadyLanguages.delete(language);
 
   state.webGpuReady = webGpuAvailable;
   for (const mode of Object.keys(WHISPER_MODES)) state.modeAvailability[mode] = webGpuAvailable;
@@ -434,7 +491,7 @@ function getWitContentType(file) {
 }
 
 function webSpeechOptions() {
-  return { langs: [state.language === 'de' ? 'de-DE' : 'en-US'], processLocally: true };
+  return { langs: [webSpeechLanguage().code], processLocally: true };
 }
 
 async function ensureWebSpeechReady() {
@@ -443,18 +500,48 @@ async function ensureWebSpeechReady() {
   setStatus('localPreparing', 'active');
   const options = webSpeechOptions();
   const availability = await LocalSpeechRecognition.available(options);
-  if (availability === 'unavailable') throw new Error(t('localUnsupported'));
-  if (availability !== 'available') {
-    setStatus('localDownloading', 'active');
-    if (!await LocalSpeechRecognition.install(options)) throw new Error(t('localUnsupported'));
-  }
+  state.webSpeechAvailability = availability;
+  updateLanguagePackUi();
+  if (availability === 'unavailable') throw new Error(t('languagePackUnavailable', { language: webSpeechLanguage().name, code: webSpeechLanguage().code }));
+  if (availability !== 'available') throw new Error(t('languagePackInstallFirst', { language: webSpeechLanguage().name }));
   state.localReadyLanguages.add(state.language);
   setStatus('localReady', 'active');
 }
 
+async function installWebSpeechLanguagePack() {
+  if (!supportsWebSpeechTranscription || state.webSpeechInstalling) return;
+  const language = state.language;
+  const { code, name } = webSpeechLanguage();
+  state.webSpeechInstalling = true;
+  state.webSpeechAvailability = 'downloading';
+  state.webSpeechError = '';
+  updateLanguagePackUi();
+  setStatus('localDownloading', 'active');
+  try {
+    const installed = await LocalSpeechRecognition.install({ langs: [code], processLocally: true });
+    if (!installed) throw new Error(t('languagePackInstallFailed'));
+    if (state.language !== language) return;
+    const availability = await LocalSpeechRecognition.available({ langs: [code], processLocally: true });
+    state.webSpeechAvailability = availability;
+    if (availability !== 'available') throw new Error(`${t('languagePackInstallFailed')}: ${availability}`);
+    state.localReadyLanguages.add(language);
+    state.modeAvailability.webspeech = true;
+    setStatus('localReady', 'active');
+  } catch (error) {
+    if (state.language !== language) return;
+    const detail = [error.name !== 'Error' ? error.name : '', error.message].filter(Boolean).join(': ');
+    state.webSpeechError = `${t('languagePackInstallFailed')} (${code})${detail ? `: ${detail}` : ''}`;
+    state.webSpeechAvailability = 'downloadable';
+    setRawStatus(state.webSpeechError);
+  } finally {
+    state.webSpeechInstalling = false;
+    if (state.language === language) updateModeUi();
+  }
+}
+
 async function setTranscriptionMode(mode) {
   const requestedMode = MODE_ORDER.includes(mode) ? mode : 'external';
-  if (state.modeAvailability[requestedMode] !== true) {
+  if (requestedMode !== 'webspeech' && state.modeAvailability[requestedMode] !== true) {
     setStatus(WHISPER_MODES[requestedMode] ? 'webGpuUnavailable' : requestedMode === 'webspeech' ? 'localUnsupported' : 'configMissing', 'error');
     updateModeUi();
     return;
@@ -483,7 +570,6 @@ async function setTranscriptionMode(mode) {
     if (!state.file) setStatus('chooseFile');
   } catch (error) {
     setRawStatus(error.message || t('localUnsupported'));
-    state.mode = MODE_ORDER.find((candidate) => state.modeAvailability[candidate]) || 'external';
   } finally {
     elements.transcriptionMode.disabled = false;
     updateModeUi();
@@ -660,12 +746,46 @@ async function loadSharedFile() {
   }
 }
 
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
+  try {
+    const registration = await navigator.serviceWorker.register('service-worker.js');
+    const checkForUpdate = () => registration.update().catch(() => {});
+
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      if (!worker || !navigator.serviceWorker.controller) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed') showToast(t('updateInstalling'));
+      });
+    });
+
+    await checkForUpdate();
+    setInterval(checkForUpdate, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
+  } catch {
+    setStatus('offlineFailed', 'error');
+  }
+}
+
 elements.languageSelect.addEventListener('change', async () => {
   setLanguage(elements.languageSelect.value);
   await checkModeAvailability();
   if (state.mode === 'webspeech') await setTranscriptionMode('webspeech');
 });
 elements.transcriptionMode.addEventListener('change', () => setTranscriptionMode(elements.transcriptionMode.value));
+elements.installLanguagePack.addEventListener('click', installWebSpeechLanguagePack);
 const brandHome = $('#brandHome');
 const touchBrand = matchMedia('(hover: none), (pointer: coarse)');
 brandHome.addEventListener('click', (event) => {
@@ -719,7 +839,7 @@ $('#closeIosDialog').addEventListener('click', () => $('#iosDialog').close());
 
 async function initialize() {
   setLanguage(initialLanguage(), false);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => setStatus('offlineFailed', 'error'));
+  registerServiceWorker();
 
   await loadWitApps();
   await checkModeAvailability();

@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'voiceink-static-v12';
+const STATIC_CACHE = 'voiceink-static-v14';
 const SHARE_CACHE = 'voiceink-shares';
 const TRANSFORMERS_CACHE = 'fckvoicemsg-transformers-runtime-v1';
 const APP_SHELL = ['./', './index.html', './styles.css', './app.js', './app.json', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './images/brand-meme.png'];

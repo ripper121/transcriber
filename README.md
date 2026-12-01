@@ -13,6 +13,8 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 5. Tap **Transcribe message**.
 6. Read, copy, or share the transcript.
 
+FckVoiceMsg remembers the selected transcription mode and Whisper model for the next visit.
+
 ## Transcription modes
 
 - **External · Wit.ai** sends the selected audio to Wit.ai.

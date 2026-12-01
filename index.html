@@ -72,6 +72,11 @@
           <option id="webSpeechModeOption" value="webspeech" data-i18n="webSpeechMode">Local · Web Speech API</option>
         </select>
         <p id="modeHint" data-i18n="externalModeHint">Audio is sent to the transcription service.</p>
+        <div class="language-pack-status hidden" id="languagePackStatus" aria-live="polite">
+          <span class="language-pack-dot" aria-hidden="true"></span>
+          <span id="languagePackStatusText">Web Speech language pack: checking…</span>
+          <button class="language-pack-button hidden" id="installLanguagePackButton" type="button">Install language pack</button>
+        </div>
       </div>
 
       <button class="primary-button" id="transcribeButton" type="button" disabled>
