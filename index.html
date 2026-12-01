@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101423">
-  <meta name="description" content="Turn WhatsApp voice messages into readable text with Wit.ai." id="metaDescription">
+  <meta name="description" content="Turn WhatsApp voice messages into readable text." id="metaDescription">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="VoiceInk">
@@ -31,17 +31,10 @@
           <option value="en">English</option>
         </select>
       </label>
-      <span class="privacy-pill"><span></span><b id="witAppBadge">Loading Wit.ai…</b></span>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="eyebrow"><span></span><span data-i18n="eyebrow">No more pressing play</span></div>
-      <h1><span data-i18n="heroTitle">Voice messages,</span><br><em data-i18n="heroEmphasis">made readable.</em></h1>
-      <p class="hero-copy" data-i18n="heroCopy">Share a WhatsApp voice note or choose an audio file. VoiceInk turns it into text while your audio goes directly to Wit.ai.</p>
-    </section>
-
     <section class="workspace" aria-label="Transcription workspace" data-i18n-aria-label="workspaceAria">
       <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-describedby="dropHint">
         <input id="fileInput" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav" hidden>
@@ -82,6 +75,7 @@
           <h2 data-i18n="readyToRead">Ready to read</h2>
         </div>
         <div class="result-actions">
+          <button class="secondary-button" id="summarizeButton" type="button" aria-label="Summarize transcript as TL;DR" data-i18n-aria-label="summarizeAria">TL;DR</button>
           <button class="secondary-button" id="copyButton" type="button" data-i18n="copy">Copy</button>
           <button class="secondary-button" id="shareButton" type="button" data-i18n="share">Share</button>
         </div>
@@ -95,9 +89,9 @@
         <h2 data-i18n="threeTaps">Three taps from voice to text.</h2>
       </div>
       <div class="steps">
-        <article><span>01</span><h3 data-i18n="install">Install</h3><p data-i18n="installStep">Add VoiceInk to your home screen so it behaves like an app.</p></article>
-        <article><span>02</span><h3 data-i18n="share">Share</h3><p data-i18n="shareStep">On Android, share a WhatsApp voice message directly to VoiceInk.</p></article>
-        <article><span>03</span><h3 data-i18n="read">Read</h3><p data-i18n="readStep">Copy, share, or quietly read the transcript in seconds.</p></article>
+        <article><span>01</span><h3 id="stepOneTitle" data-i18n="install">Install</h3><p id="stepOneText" data-i18n="installStep">Add VoiceInk to your home screen so it behaves like an app.</p></article>
+        <article><span>02</span><h3 id="stepTwoTitle" data-i18n="share">Share</h3><p id="stepTwoText" data-i18n="shareStep">On Android, share a WhatsApp voice message directly to VoiceInk.</p></article>
+        <article><span>03</span><h3 id="stepThreeTitle" data-i18n="read">Read</h3><p id="stepThreeText" data-i18n="readStep">Copy, share, or quietly read the transcript in seconds.</p></article>
       </div>
     </section>
 
@@ -113,7 +107,7 @@
     </section>
   </main>
 
-  <footer><span>VoiceInk <small class="app-version">v__APP_VERSION__</small></span><p><span data-i18n="footerPrefix">Your audio is sent directly to</span> <strong id="witAppFooter">Wit.ai</strong>. <span data-i18n="footerSuffix">GitHub Pages never receives or stores it.</span></p></footer>
+  <footer><span>VoiceInk <small class="app-version">v__APP_VERSION__</small></span><p data-i18n="footerPrivacy">Your audio is only processed for transcription and is not stored by VoiceInk.</p></footer>
 
   <dialog id="iosDialog" class="sheet">
     <div class="sheet-inner guide">

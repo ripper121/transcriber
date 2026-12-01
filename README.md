@@ -1,6 +1,6 @@
 # VoiceInk
 
-VoiceInk turns WhatsApp voice messages and other audio files into readable text using Wit.ai. It runs as an installable web app and sends audio directly from your device to Wit.ai for transcription.
+VoiceInk turns WhatsApp voice messages and other audio files into readable text. It runs as an installable web app and does not store uploaded audio.
 
 Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/transcriber/)**
 
