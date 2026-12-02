@@ -22,7 +22,8 @@ FckVoiceMsg remembers the selected transcription mode for the next visit.
 - **Local · Whisper Small (559 MB)** offers higher accuracy on devices with enough memory and GPU performance.
 - **Local · Whisper Medium (680 MB)** uses Q4 weights for stronger recognition while remaining practical in a browser.
 - **Local · Whisper Large v3 Turbo (760 MB)** provides the highest local accuracy with a browser-oriented, Q4-quantized Large model.
-- All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline.
+- All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline. If the current WebGPU runtime hits its known deferred-dispatch pipeline error, the app retries once with Transformers.js 4.2.0 and remembers that compatibility version.
+- **Local · Parakeet Ultra (670 MB)** runs Moondream's multilingual 0.6B model locally through Parakeet.js and WebAssembly. The int8 ONNX model is downloaded on first use and cached in IndexedDB.
 - **Local · Web Speech API** uses the browser's on-device speech recognition and language pack. This experimental option is only enabled when the required browser APIs are available.
 
 For videos, the audio track is extracted locally in the browser as a mono 16 kHz WAV file before transcription. Videos can be up to 250 MB; supported containers depend on the codecs available in the browser. Audio files retain their 25 MB limit.
@@ -46,3 +47,5 @@ Copyright © 2026 ripper121.
 This project is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](LICENSE). You may use, share, and adapt it for noncommercial purposes with attribution. Adaptations must be distributed under the same license. Commercial use requires separate written permission.
 
 Third-party components and services remain subject to their respective licenses and terms.
+
+Parakeet Ultra is by [Moondream](https://huggingface.co/moondream/parakeet-ultra), derived from NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app uses a separately published [int8 ONNX conversion](https://huggingface.co/Masterx/parakeet-tdt-0.6b-ultra-onnx).

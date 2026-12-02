@@ -5,6 +5,7 @@ const isAndroid = /android/i.test(navigator.userAgent);
 const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const LocalSpeechRecognition = window.SpeechRecognition;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const supportsParakeetTranscription = Boolean(AudioContextClass && typeof WebAssembly !== 'undefined');
 const supportsWebSpeechTranscription = Boolean(
   LocalSpeechRecognition
   && typeof LocalSpeechRecognition.available === 'function'
@@ -13,6 +14,9 @@ const supportsWebSpeechTranscription = Boolean(
   && AudioContextClass
 );
 const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const TRANSFORMERS_FALLBACK_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0';
+const TRANSFORMERS_FALLBACK_STORAGE_KEY = 'fckvoicemsg.transformersCompatibilityVersion';
+const PARAKEET_MODULE_URL = 'https://cdn.jsdelivr.net/npm/parakeet.js@1.4.4/+esm';
 const WIT_CHUNK_SECONDS = 270;
 const WIT_SPLIT_SEARCH_SECONDS = 20;
 const WIT_SAMPLE_RATE = 16000;
@@ -34,7 +38,13 @@ const WHISPER_MODES = Object.freeze({
     dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }
   }
 });
-const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), 'webspeech'];
+const PARAKEET_MODE = 'parakeet-ultra';
+const PARAKEET_CONFIG = Object.freeze({
+  model: 'Masterx/parakeet-tdt-0.6b-ultra-onnx',
+  labelKey: 'parakeetUltraMode',
+  estimatedBytes: 671 * 1024 * 1024
+});
+const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), PARAKEET_MODE, 'webspeech'];
 const MODE_STORAGE_KEY = 'fckvoicemsg.transcriptionMode';
 const PRIVACY_STORAGE_KEY = 'fckvoicemsg.privacyAcceptance';
 const PRIVACY_VERSION = '2.0';
@@ -44,9 +54,13 @@ const PROVIDER_CONSENT_KEYS = Object.freeze({
   google: 'fckvoicemsg.consent.google'
 });
 let transformersModulePromise;
+let transformersModuleUrl = initialTransformersModuleUrl();
 let whisperPipelinePromise;
 let whisperPipelineModel = '';
 let whisperDownloadState = { model: '', files: new Map(), displayedPercent: 0 };
+let parakeetModulePromise;
+let parakeetModelPromise;
+let parakeetDownloadState = { model: '', files: new Map(), displayedPercent: 0 };
 
 const translations = {
   en: {
@@ -126,12 +140,13 @@ Object.assign(translations.de, {
 });
 
 Object.assign(translations.en, {
-  modeLabel: 'Transcription mode', externalMode: 'External · Wit.ai', whisperSmallMode: 'Local · Whisper Small (559 MB)', whisperMediumMode: 'Local · Whisper Medium (680 MB)', whisperLargeMode: 'Local · Whisper Large v3 Turbo (760 MB)', webSpeechMode: 'Local · Web Speech API',
-  externalModeHint: 'Audio is sent to the transcription service.', transformersModeHint: 'Whisper runs on this device. The model is downloaded once and cached offline.', webSpeechModeHint: 'The browser recognizes the audio locally with its installed language pack.',
+  modeLabel: 'Transcription mode', externalMode: 'External · Wit.ai', whisperSmallMode: 'Local · Whisper Small (559 MB)', whisperMediumMode: 'Local · Whisper Medium (680 MB)', whisperLargeMode: 'Local · Whisper Large v3 Turbo (760 MB)', parakeetUltraMode: 'Local · Parakeet Ultra (670 MB)', webSpeechMode: 'Local · Web Speech API',
+  externalModeHint: 'Audio is sent to the transcription service.', transformersModeHint: 'Whisper runs on this device. The model is downloaded once and cached offline.', parakeetModeHint: 'Parakeet Ultra runs on this device. The model is downloaded once and cached offline.', webSpeechModeHint: 'The browser recognizes the audio locally with its installed language pack.',
   localPreparing: 'Checking local speech recognition…', localDownloading: 'Downloading the browser language pack once…',
   localReady: 'Local transcription is ready', localUnsupported: 'Local transcription is not supported by this browser',
   localFailed: 'Local transcription failed', localDecodeFailed: 'This audio format cannot be decoded locally by the browser',
-  whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…',
+  whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…', whisperCompatibilityRetry: 'Retrying Whisper with the compatibility runtime…',
+  parakeetLoading: 'Downloading or loading Parakeet Ultra…', parakeetTranscribing: 'Parakeet Ultra is transcribing locally…',
   webSpeechTranscribing: 'The Web Speech API is transcribing locally…', webGpuUnavailable: 'WebGPU is not supported by this browser',
   unavailableSuffix: 'not available', checkingSuffix: 'checking…', noModeAvailable: 'No transcription mode is available in this browser',
   languagePackChecking: '{language} language pack ({code}): checking…', languagePackAvailable: '{language} language pack ({code}): installed',
@@ -142,12 +157,13 @@ Object.assign(translations.en, {
 });
 
 Object.assign(translations.de, {
-  modeLabel: 'Transkriptionsmodus', externalMode: 'Extern · Wit.ai', whisperSmallMode: 'Lokal · Whisper Small (559 MB)', whisperMediumMode: 'Lokal · Whisper Medium (680 MB)', whisperLargeMode: 'Lokal · Whisper Large v3 Turbo (760 MB)', webSpeechMode: 'Lokal · Web Speech API',
-  externalModeHint: 'Audio wird an den Transkriptionsdienst gesendet.', transformersModeHint: 'Whisper läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', webSpeechModeHint: 'Der Browser erkennt das Audio lokal mit seinem installierten Sprachpaket.',
+  modeLabel: 'Transkriptionsmodus', externalMode: 'Extern · Wit.ai', whisperSmallMode: 'Lokal · Whisper Small (559 MB)', whisperMediumMode: 'Lokal · Whisper Medium (680 MB)', whisperLargeMode: 'Lokal · Whisper Large v3 Turbo (760 MB)', parakeetUltraMode: 'Lokal · Parakeet Ultra (670 MB)', webSpeechMode: 'Lokal · Web Speech API',
+  externalModeHint: 'Audio wird an den Transkriptionsdienst gesendet.', transformersModeHint: 'Whisper läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', parakeetModeHint: 'Parakeet Ultra läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', webSpeechModeHint: 'Der Browser erkennt das Audio lokal mit seinem installierten Sprachpaket.',
   localPreparing: 'Lokale Spracherkennung wird geprüft…', localDownloading: 'Browser-Sprachpaket wird einmalig geladen…',
   localReady: 'Lokale Transkription ist bereit', localUnsupported: 'Lokale Transkription wird von diesem Browser nicht unterstützt',
   localFailed: 'Lokale Transkription fehlgeschlagen', localDecodeFailed: 'Dieses Audioformat kann der Browser lokal nicht dekodieren',
-  whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…',
+  whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…', whisperCompatibilityRetry: 'Whisper wird mit der Kompatibilitätsversion erneut versucht…',
+  parakeetLoading: 'Parakeet Ultra wird geladen oder heruntergeladen…', parakeetTranscribing: 'Parakeet Ultra transkribiert lokal…',
   webSpeechTranscribing: 'Die Web Speech API transkribiert lokal…', webGpuUnavailable: 'WebGPU wird von diesem Browser nicht unterstützt',
   unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar',
   languagePackChecking: '{language}-Sprachpaket ({code}): wird geprüft…', languagePackAvailable: '{language}-Sprachpaket ({code}): installiert',
@@ -179,7 +195,7 @@ Object.assign(translations.en, {
   privacyPolicyLink: 'Privacy Policy', termsLink: 'Terms of Use', privacySettingsLink: 'Privacy settings',
   privacyEyebrow: 'Before you start', privacyTitle: 'Privacy at a glance', privacyLanguageAria: 'Privacy banner language',
   privacyIntro: 'Local transcription stays on your device. External services are used only after a separate consent.',
-  privacyLocalTitle: 'Local transcription', privacyLocalText: 'Whisper and the on-device Web Speech API process media locally. Required model and software downloads contact their providers.',
+  privacyLocalTitle: 'Local transcription', privacyLocalText: 'Whisper, Parakeet Ultra, and the on-device Web Speech API process media locally. Required model and software downloads contact their providers.',
   privacyWitTitle: 'Wit.ai (Meta)', privacyWitText: 'Wit.ai remains the default mode, but no audio is uploaded until you have explicitly consented. You can withdraw that consent in the privacy settings.',
   privacyGoogleTitle: 'TL;DR \u2013 Google Search AI Mode', privacyGoogleText: 'The TL;DR button transfers the complete transcript to Google Search only after separate consent. The query may be stored in your browser and Google account.',
   privacyNotice: 'Only process content that you are legally authorized to process and share. Obtain necessary permissions. Do not send sensitive, confidential or unlawfully recorded content to external services. Automatically generated results may contain errors.',
@@ -202,7 +218,7 @@ Object.assign(translations.de, {
   privacyPolicyLink: 'Datenschutzerkl\u00e4rung', termsLink: 'Nutzungsbedingungen', privacySettingsLink: 'Datenschutzeinstellungen',
   privacyEyebrow: 'Bevor es losgeht', privacyTitle: 'Datenschutz auf einen Blick', privacyLanguageAria: 'Sprache des Datenschutzbanners',
   privacyIntro: 'Lokale Transkription bleibt auf deinem Ger\u00e4t. Externe Dienste werden erst nach einer gesonderten Einwilligung verwendet.',
-  privacyLocalTitle: 'Lokale Transkription', privacyLocalText: 'Whisper und die ger\u00e4teinterne Web Speech API verarbeiten Medien lokal. Erforderliche Modell- und Software-Downloads kontaktieren deren Anbieter.',
+  privacyLocalTitle: 'Lokale Transkription', privacyLocalText: 'Whisper, Parakeet Ultra und die ger\u00e4teinterne Web Speech API verarbeiten Medien lokal. Erforderliche Modell- und Software-Downloads kontaktieren deren Anbieter.',
   privacyWitTitle: 'Wit.ai (Meta)', privacyWitText: 'Wit.ai bleibt der Standardmodus. Audio wird aber erst hochgeladen, nachdem du ausdr\u00fccklich eingewilligt hast. Die Einwilligung kannst du in den Datenschutzeinstellungen widerrufen.',
   privacyGoogleTitle: 'TL;DR \u2013 Google Search AI-Modus', privacyGoogleText: 'Die TL;DR-Schaltfl\u00e4che \u00fcbertr\u00e4gt das vollst\u00e4ndige Transkript erst nach gesonderter Einwilligung an Google Search. Die Suchanfrage kann im Browser und Google-Konto gespeichert werden.',
   privacyNotice: 'Verarbeite und teile nur Inhalte, zu deren Verarbeitung du rechtlich befugt bist. Hole erforderliche Einwilligungen ein. Sende keine sensiblen, vertraulichen oder rechtswidrig aufgenommenen Inhalte an externe Dienste. Automatisch erzeugte Ergebnisse k\u00f6nnen Fehler enthalten.',
@@ -225,7 +241,7 @@ const state = {
   file: null, objectUrl: null, isVideo: false, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
   webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
-  modeAvailability: { external: null, 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, webspeech: null },
+  modeAvailability: { external: null, 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, [PARAKEET_MODE]: null, webspeech: null },
   status: { key: 'chooseFile', params: {}, type: '' }, progress: { active: false, key: '', params: {}, value: null }
 };
 
@@ -242,6 +258,7 @@ const elements = {
     'whisper-small': $('#whisperSmallModeOption'),
     'whisper-medium': $('#whisperMediumModeOption'),
     'whisper-large': $('#whisperLargeModeOption'),
+    [PARAKEET_MODE]: $('#parakeetUltraModeOption'),
     webspeech: $('#webSpeechModeOption')
   },
   toast: $('#toast'), privacyBanner: $('#privacyBanner'), acceptPrivacy: $('#acceptPrivacy'), privacyLanguageSelect: $('#privacyLanguageSelect'),
@@ -441,6 +458,29 @@ function whisperDownloadProgress(event) {
   showProgress('modelDownloadProgress', whisperDownloadState.displayedPercent);
 }
 
+function parakeetDownloadProgress(event) {
+  if (!state.busy || state.mode !== PARAKEET_MODE) return;
+  const file = event?.file || 'model';
+  const previous = parakeetDownloadState.files.get(file) || { loaded: 0, total: 0 };
+  const total = Number(event?.total);
+  const loaded = Number(event?.loaded);
+  parakeetDownloadState.files.set(file, {
+    total: Number.isFinite(total) && total > 0 ? total : previous.total,
+    loaded: Number.isFinite(loaded) && loaded >= 0 ? loaded : previous.loaded
+  });
+
+  let loadedBytes = 0;
+  let reportedBytes = 0;
+  for (const progress of parakeetDownloadState.files.values()) {
+    loadedBytes += progress.loaded;
+    reportedBytes += progress.total;
+  }
+  const denominator = Math.max(PARAKEET_CONFIG.estimatedBytes, reportedBytes);
+  const aggregate = denominator > 0 ? loadedBytes / denominator * 100 : 0;
+  parakeetDownloadState.displayedPercent = Math.min(99, Math.max(parakeetDownloadState.displayedPercent, aggregate));
+  showProgress('modelDownloadProgress', parakeetDownloadState.displayedPercent);
+}
+
 function setStatus(key, type = '', params = {}) {
   state.status = { key, params, type };
   elements.statusText.textContent = t(key, params);
@@ -476,6 +516,7 @@ function updateFileDetails() {
 function modeIsReady() {
   if (state.mode === 'external') return Boolean(state.clientToken);
   if (WHISPER_MODES[state.mode]) return state.webGpuReady;
+  if (state.mode === PARAKEET_MODE) return supportsParakeetTranscription;
   return supportsWebSpeechTranscription && state.localReadyLanguages.has(state.language);
 }
 
@@ -487,6 +528,7 @@ function updateModeAvailabilityUi() {
   const labelKeys = {
     external: 'externalMode',
     ...Object.fromEntries(Object.entries(WHISPER_MODES).map(([mode, config]) => [mode, config.labelKey])),
+    [PARAKEET_MODE]: PARAKEET_CONFIG.labelKey,
     webspeech: 'webSpeechMode'
   };
   for (const [mode, option] of Object.entries(elements.modeOptions)) {
@@ -528,7 +570,11 @@ function updateLanguagePackUi() {
 function updateModeUi() {
   updateModeAvailabilityUi();
   elements.transcriptionMode.value = state.mode;
-  const hintKey = WHISPER_MODES[state.mode] ? 'transformersModeHint' : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
+  const hintKey = WHISPER_MODES[state.mode]
+    ? 'transformersModeHint'
+    : state.mode === PARAKEET_MODE
+      ? 'parakeetModeHint'
+      : state.mode === 'webspeech' ? 'webSpeechModeHint' : 'externalModeHint';
   elements.modeHint.textContent = t(hintKey);
   updateLanguagePackUi();
   updateStatusRowVisibility();
@@ -539,7 +585,7 @@ async function checkModeAvailability() {
   const language = state.language;
   state.webSpeechAvailability = supportsWebSpeechTranscription ? 'checking' : 'unsupported';
   state.webSpeechError = '';
-  state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, webspeech: null };
+  state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, [PARAKEET_MODE]: supportsParakeetTranscription, webspeech: null };
   updateModeAvailabilityUi();
 
   const webGpuCheck = navigator.gpu
@@ -560,6 +606,7 @@ async function checkModeAvailability() {
 
   state.webGpuReady = webGpuAvailable;
   for (const mode of Object.keys(WHISPER_MODES)) state.modeAvailability[mode] = webGpuAvailable;
+  state.modeAvailability[PARAKEET_MODE] = supportsParakeetTranscription;
   state.modeAvailability.webspeech = webSpeechAvailable;
   const availableModes = MODE_ORDER.filter((mode) => state.modeAvailability[mode]);
   const previousMode = state.mode;
@@ -849,7 +896,7 @@ async function installWebSpeechLanguagePack() {
 async function setTranscriptionMode(mode) {
   const requestedMode = MODE_ORDER.includes(mode) ? mode : 'external';
   if (requestedMode !== 'webspeech' && state.modeAvailability[requestedMode] !== true) {
-    setStatus(WHISPER_MODES[requestedMode] ? 'webGpuUnavailable' : requestedMode === 'webspeech' ? 'localUnsupported' : 'configMissing', 'error');
+    setStatus(WHISPER_MODES[requestedMode] ? 'webGpuUnavailable' : requestedMode === 'external' ? 'configMissing' : 'localUnsupported', 'error');
     updateModeUi();
     return;
   }
@@ -871,6 +918,10 @@ async function setTranscriptionMode(mode) {
     setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
     return;
   }
+  if (state.mode === PARAKEET_MODE) {
+    setStatus(state.file ? 'ready' : 'chooseFile', state.file ? 'active' : '');
+    return;
+  }
   elements.transcriptionMode.disabled = true;
   try {
     await ensureWebSpeechReady();
@@ -883,13 +934,36 @@ async function setTranscriptionMode(mode) {
   }
 }
 
+function initialTransformersModuleUrl() {
+  try {
+    if (localStorage.getItem(TRANSFORMERS_FALLBACK_STORAGE_KEY) === '4.2.0') return TRANSFORMERS_FALLBACK_MODULE_URL;
+  } catch { /* storage may be disabled */ }
+  return TRANSFORMERS_MODULE_URL;
+}
+
+function isWhisperDeferredDispatchError(error) {
+  return String(error?.message || error).includes('No cached or pending pipeline for deferred dispatch');
+}
+
+async function enableWhisperCompatibilityFallback() {
+  if (transformersModuleUrl === TRANSFORMERS_FALLBACK_MODULE_URL) return;
+  const previousPipelinePromise = whisperPipelinePromise;
+  whisperPipelinePromise = null;
+  whisperPipelineModel = '';
+  const previousPipeline = await previousPipelinePromise?.catch(() => null);
+  try { await previousPipeline?.dispose?.(); } catch { /* discard the failed WebGPU pipeline */ }
+  transformersModulePromise = null;
+  transformersModuleUrl = TRANSFORMERS_FALLBACK_MODULE_URL;
+  try { localStorage.setItem(TRANSFORMERS_FALLBACK_STORAGE_KEY, '4.2.0'); } catch { /* storage may be disabled */ }
+}
+
 async function getWhisperPipeline() {
   if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
   const modelConfig = WHISPER_MODES[state.mode];
   if (!modelConfig) throw new Error(t('localUnsupported'));
   const { model } = modelConfig;
   showProgress('preparingModel');
-  if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
+  if (!transformersModulePromise) transformersModulePromise = import(transformersModuleUrl);
   const transformers = await transformersModulePromise;
   transformers.env.useBrowserCache = true;
   transformers.env.cacheKey = 'fckvoicemsg-whisper-cache';
@@ -912,6 +986,27 @@ async function getWhisperPipeline() {
     });
   }
   return whisperPipelinePromise;
+}
+
+async function getParakeetModel() {
+  if (!supportsParakeetTranscription) throw new Error(t('localUnsupported'));
+  showProgress('preparingModel');
+  if (!parakeetModulePromise) parakeetModulePromise = import(PARAKEET_MODULE_URL);
+  const parakeet = await parakeetModulePromise;
+  if (!parakeetModelPromise) {
+    parakeetDownloadState = { model: PARAKEET_CONFIG.model, files: new Map(), displayedPercent: 0 };
+    parakeetModelPromise = parakeet.fromHub(PARAKEET_CONFIG.model, {
+      backend: 'wasm',
+      encoderQuant: 'int8',
+      decoderQuant: 'int8',
+      preprocessorBackend: 'js',
+      progress: parakeetDownloadProgress
+    }).catch((error) => {
+      parakeetModelPromise = null;
+      throw error;
+    });
+  }
+  return parakeetModelPromise;
 }
 
 function selectedAudioDuration() {
@@ -1100,19 +1195,71 @@ async function transcribeExternally(file, knownDuration = null) {
 
 async function transcribeWithWhisper(file) {
   setStatus('whisperLoading', 'active');
-  const whisper = await getWhisperPipeline();
+  let whisper = await getWhisperPipeline();
   setStatus('whisperTranscribing', 'active');
   showProgress('localTranscriptionProgress');
   const url = file === state.file ? state.objectUrl : URL.createObjectURL(file);
+  const run = (pipeline) => pipeline(url, {
+    language: state.language === 'de' ? 'german' : 'english',
+    task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
+  });
   try {
-    const result = await whisper(url, {
-      language: state.language === 'de' ? 'german' : 'english',
-      task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
-    });
+    let result;
+    try {
+      result = await run(whisper);
+    } catch (error) {
+      if (!isWhisperDeferredDispatchError(error) || transformersModuleUrl === TRANSFORMERS_FALLBACK_MODULE_URL) throw error;
+      setStatus('whisperCompatibilityRetry', 'active');
+      showProgress('preparingModel');
+      await enableWhisperCompatibilityFallback();
+      whisper = await getWhisperPipeline();
+      setStatus('whisperTranscribing', 'active');
+      showProgress('localTranscriptionProgress');
+      result = await run(whisper);
+    }
     return result?.text?.trim() || '';
   } finally {
     if (file !== state.file) URL.revokeObjectURL(url);
   }
+}
+
+async function decodeToMonoPcm(file, sampleRate = 16000) {
+  if (!AudioContextClass) throw new Error(t('localUnsupported'));
+  const context = new AudioContextClass();
+  try {
+    const audioBuffer = await context.decodeAudioData(await file.arrayBuffer());
+    if (!audioBuffer.length || !audioBuffer.numberOfChannels) throw new Error(t('localDecodeFailed'));
+    const channels = Array.from({ length: audioBuffer.numberOfChannels }, (_, index) => audioBuffer.getChannelData(index));
+    const frameCount = Math.ceil(audioBuffer.duration * sampleRate);
+    const output = new Float32Array(frameCount);
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      const sourcePosition = frame * audioBuffer.sampleRate / sampleRate;
+      const left = Math.min(Math.floor(sourcePosition), audioBuffer.length - 1);
+      const right = Math.min(left + 1, audioBuffer.length - 1);
+      const fraction = sourcePosition - left;
+      let sample = 0;
+      for (const channel of channels) sample += channel[left] + (channel[right] - channel[left]) * fraction;
+      output[frame] = Math.max(-1, Math.min(1, sample / channels.length));
+    }
+    return output;
+  } catch (error) {
+    if (error?.message === t('localDecodeFailed')) throw error;
+    throw new Error(`${t('localDecodeFailed')}: ${error.message}`);
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+async function transcribeWithParakeet(file) {
+  setStatus('parakeetLoading', 'active');
+  const [parakeet, pcm] = await Promise.all([
+    getParakeetModel(),
+    decodeToMonoPcm(file)
+  ]);
+  setStatus('parakeetTranscribing', 'active');
+  showProgress('localTranscriptionProgress');
+  const result = await parakeet.transcribeLongAudio(pcm, 16000);
+  return result?.text?.trim() || '';
 }
 
 async function transcribeWithWebSpeech(file) {
@@ -1189,11 +1336,13 @@ async function transcribe() {
   elements.transcribe.classList.add('loading');
   elements.transcribe.disabled = true;
   elements.resultPanel.classList.add('hidden');
-  setStatus(state.mode === 'external' ? 'sending' : WHISPER_MODES[state.mode] ? 'whisperLoading' : 'webSpeechTranscribing', 'active');
+  setStatus(state.mode === 'external' ? 'sending' : WHISPER_MODES[state.mode] ? 'whisperLoading' : state.mode === PARAKEET_MODE ? 'parakeetLoading' : 'webSpeechTranscribing', 'active');
   try {
     const prepared = await prepareMediaForTranscription(state.file);
     const transcript = WHISPER_MODES[state.mode]
       ? await transcribeWithWhisper(prepared.file)
+      : state.mode === PARAKEET_MODE
+        ? await transcribeWithParakeet(prepared.file)
       : state.mode === 'webspeech'
         ? await transcribeWithWebSpeech(prepared.file)
         : await transcribeExternally(prepared.file, prepared.duration);
