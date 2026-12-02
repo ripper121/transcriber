@@ -18,6 +18,7 @@ FckVoiceMsg remembers the selected transcription mode and Whisper model for the 
 ## Transcription modes
 
 - **External · Wit.ai** sends the selected audio to Wit.ai.
+- Recordings longer than Wit.ai's per-request limit are split locally at quiet points and uploaded sequentially in smaller packages.
 - **Local · Whisper Tiny (114 MB)** is the fastest local model and works best on mobile devices.
 - **Local · Whisper Base (197 MB)** offers a better balance between speed and accuracy.
 - **Local · Whisper Small (559 MB)** offers higher accuracy on devices with enough memory and GPU performance.

@@ -13,16 +13,20 @@ const supportsWebSpeechTranscription = Boolean(
   && AudioContextClass
 );
 const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const WIT_CHUNK_SECONDS = 270;
+const WIT_SPLIT_SEARCH_SECONDS = 20;
+const WIT_SAMPLE_RATE = 16000;
 const WHISPER_MODES = Object.freeze({
-  'whisper-tiny': { model: 'onnx-community/whisper-tiny', labelKey: 'whisperTinyMode' },
-  'whisper-base': { model: 'onnx-community/whisper-base', labelKey: 'whisperBaseMode' },
-  'whisper-small': { model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode' }
+  'whisper-tiny': { model: 'onnx-community/whisper-tiny', labelKey: 'whisperTinyMode', estimatedBytes: 114 * 1024 * 1024 },
+  'whisper-base': { model: 'onnx-community/whisper-base', labelKey: 'whisperBaseMode', estimatedBytes: 197 * 1024 * 1024 },
+  'whisper-small': { model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode', estimatedBytes: 559 * 1024 * 1024 }
 });
 const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), 'webspeech'];
 const MODE_STORAGE_KEY = 'fckvoicemsg.transcriptionMode';
 let transformersModulePromise;
 let whisperPipelinePromise;
 let whisperPipelineModel = '';
+let whisperDownloadState = { model: '', files: new Map(), displayedPercent: 0 };
 
 const translations = {
   en: {
@@ -133,12 +137,30 @@ Object.assign(translations.de, {
   german: 'Deutsch', english: 'Englisch'
 });
 
+Object.assign(translations.en, {
+  preparingModel: 'Preparing the local model…', modelDownloadProgress: 'Downloading the local model…',
+  audioUploadProgress: 'Uploading audio…', awaitingTranscription: 'Waiting for the transcription service…',
+  localTranscriptionProgress: 'Transcribing audio locally…', languagePackProgress: 'Installing the browser language pack…',
+  preparingAudioChunks: 'Preparing long audio in smaller packages…', audioChunkUploadProgress: 'Uploading package {current} of {total}…',
+  processingAudioChunk: 'Transcribing package {current} of {total}…', longAudioDecodeFailed: 'This long audio file cannot be split by the browser',
+  audioChunkFailed: 'Package {current} of {total} failed'
+});
+
+Object.assign(translations.de, {
+  preparingModel: 'Lokales Modell wird vorbereitet…', modelDownloadProgress: 'Lokales Modell wird heruntergeladen…',
+  audioUploadProgress: 'Audio wird hochgeladen…', awaitingTranscription: 'Warten auf den Transkriptionsdienst…',
+  localTranscriptionProgress: 'Audio wird lokal transkribiert…', languagePackProgress: 'Browser-Sprachpaket wird installiert…',
+  preparingAudioChunks: 'Langes Audio wird in kleinere Pakete aufgeteilt…', audioChunkUploadProgress: 'Paket {current} von {total} wird hochgeladen…',
+  processingAudioChunk: 'Paket {current} von {total} wird transkribiert…', longAudioDecodeFailed: 'Diese lange Audiodatei kann vom Browser nicht aufgeteilt werden',
+  audioChunkFailed: 'Paket {current} von {total} ist fehlgeschlagen'
+});
+
 const state = {
   file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
   webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
   modeAvailability: { external: null, 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null },
-  status: { key: 'chooseFile', params: {}, type: '' }
+  status: { key: 'chooseFile', params: {}, type: '' }, progress: { active: false, key: '', params: {}, value: null }
 };
 
 const elements = {
@@ -147,6 +169,8 @@ const elements = {
   statusText: $('#statusText'), resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
   languageSelect: $('#languageSelect'), transcriptionMode: $('#transcriptionMode'), modeHint: $('#modeHint'),
   languagePackStatus: $('#languagePackStatus'), languagePackStatusText: $('#languagePackStatusText'), installLanguagePack: $('#installLanguagePackButton'),
+  operationProgress: $('#operationProgress'), progressLabel: $('#progressLabel'), progressValue: $('#progressValue'),
+  progressTrack: $('#progressTrack'), progressBar: $('#progressBar'),
   modeOptions: {
     external: $('#externalModeOption'),
     'whisper-tiny': $('#whisperTinyModeOption'),
@@ -167,6 +191,67 @@ function showToast(message) {
   elements.toast.classList.add('show');
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => elements.toast.classList.remove('show'), 2400);
+}
+
+function showProgress(key, value = null, params = {}) {
+  const numericValue = Number(value);
+  const determinate = value !== null && value !== undefined && Number.isFinite(numericValue);
+  const percent = determinate ? Math.max(0, Math.min(100, Math.round(numericValue))) : null;
+  state.progress = { active: true, key, params, value: percent };
+  elements.progressLabel.textContent = t(key, params);
+  elements.progressValue.textContent = determinate ? `${percent}%` : '';
+  elements.progressBar.style.width = determinate ? `${percent}%` : '';
+  elements.operationProgress.classList.remove('hidden');
+  elements.operationProgress.classList.toggle('indeterminate', !determinate);
+  if (determinate) elements.progressTrack.setAttribute('aria-valuenow', String(percent));
+  else elements.progressTrack.removeAttribute('aria-valuenow');
+  elements.progressTrack.setAttribute('aria-label', elements.progressLabel.textContent);
+}
+
+function hideProgress() {
+  state.progress = { active: false, key: '', params: {}, value: null };
+  elements.operationProgress.classList.add('hidden');
+  elements.operationProgress.classList.remove('indeterminate');
+  elements.progressTrack.removeAttribute('aria-valuenow');
+  elements.progressBar.style.width = '0%';
+}
+
+function whisperDownloadProgress(event) {
+  if (!state.busy || !WHISPER_MODES[state.mode]) return;
+  if (event?.status === 'ready') {
+    whisperDownloadState.displayedPercent = 100;
+    showProgress('modelDownloadProgress', 100);
+    return;
+  }
+  if (event?.status === 'initiate' || event?.status === 'download') {
+    if (whisperDownloadState.displayedPercent > 0) showProgress('modelDownloadProgress', whisperDownloadState.displayedPercent);
+    else showProgress('modelDownloadProgress');
+    return;
+  }
+  if (event?.status !== 'progress' && event?.status !== 'done') return;
+
+  const file = event.file || event.name || event.url || 'model';
+  const previous = whisperDownloadState.files.get(file) || { loaded: 0, total: 0 };
+  const total = Number(event.total);
+  const loaded = Number(event.loaded);
+  const fileProgress = {
+    total: Number.isFinite(total) && total > 0 ? total : previous.total,
+    loaded: Number.isFinite(loaded) && loaded >= 0 ? loaded : previous.loaded
+  };
+  if (event.status === 'done' && fileProgress.total > 0) fileProgress.loaded = fileProgress.total;
+  whisperDownloadState.files.set(file, fileProgress);
+
+  let loadedBytes = 0;
+  let reportedBytes = 0;
+  for (const progress of whisperDownloadState.files.values()) {
+    loadedBytes += progress.loaded;
+    reportedBytes += progress.total;
+  }
+  const estimatedBytes = WHISPER_MODES[state.mode].estimatedBytes;
+  const denominator = Math.max(estimatedBytes, reportedBytes);
+  const aggregate = denominator > 0 ? loadedBytes / denominator * 100 : 0;
+  whisperDownloadState.displayedPercent = Math.min(99, Math.max(whisperDownloadState.displayedPercent, aggregate));
+  showProgress('modelDownloadProgress', whisperDownloadState.displayedPercent);
 }
 
 function setStatus(key, type = '', params = {}) {
@@ -346,6 +431,7 @@ function applyTranslations() {
   elements.languageSelect.value = state.language;
   if (state.status.raw) elements.statusText.textContent = state.status.raw;
   else elements.statusText.textContent = t(state.status.key, state.status.params);
+  if (state.progress.active) showProgress(state.progress.key, state.progress.value, state.progress.params);
   updateFileDetails();
   updateModeUi();
   updateInstallUi();
@@ -517,6 +603,7 @@ async function installWebSpeechLanguagePack() {
   state.webSpeechError = '';
   updateLanguagePackUi();
   setStatus('localDownloading', 'active');
+  showProgress('languagePackProgress');
   try {
     const installed = await LocalSpeechRecognition.install({ langs: [code], processLocally: true });
     if (!installed) throw new Error(t('languagePackInstallFailed'));
@@ -535,6 +622,7 @@ async function installWebSpeechLanguagePack() {
     setRawStatus(state.webSpeechError);
   } finally {
     state.webSpeechInstalling = false;
+    hideProgress();
     if (state.language === language) updateModeUi();
   }
 }
@@ -580,6 +668,7 @@ async function getWhisperPipeline() {
   if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
   const model = WHISPER_MODES[state.mode]?.model;
   if (!model) throw new Error(t('localUnsupported'));
+  showProgress('preparingModel');
   if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
   const transformers = await transformersModulePromise;
   transformers.env.useBrowserCache = true;
@@ -591,9 +680,11 @@ async function getWhisperPipeline() {
       await previousPipeline?.dispose?.();
     }
     whisperPipelineModel = model;
+    whisperDownloadState = { model, files: new Map(), displayedPercent: 0 };
     whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', model, {
       device: 'webgpu',
-      dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }
+      dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+      progress_callback: whisperDownloadProgress
     }).catch((error) => {
       whisperPipelinePromise = null;
       whisperPipelineModel = '';
@@ -603,26 +694,171 @@ async function getWhisperPipeline() {
   return whisperPipelinePromise;
 }
 
-async function transcribeExternally(file) {
-  const token = state.clientToken;
-  if (!token) throw new Error(t('configMissing'));
-  const contentType = getWitContentType(file);
-  const response = await fetch('https://api.wit.ai/dictation?v=20240304', {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': contentType }, body: file
+function selectedAudioDuration() {
+  const knownDuration = Number(elements.audioPlayer.duration);
+  if (Number.isFinite(knownDuration) && knownDuration > 0) return Promise.resolve(knownDuration);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      elements.audioPlayer.removeEventListener('loadedmetadata', finish);
+      elements.audioPlayer.removeEventListener('error', finish);
+      const duration = Number(elements.audioPlayer.duration);
+      resolve(Number.isFinite(duration) && duration > 0 ? duration : null);
+    };
+    const timeout = setTimeout(finish, 4000);
+    elements.audioPlayer.addEventListener('loadedmetadata', finish, { once: true });
+    elements.audioPlayer.addEventListener('error', finish, { once: true });
+    elements.audioPlayer.load();
   });
-  const raw = await response.text();
-  if (!response.ok) {
-    let detail = t('witReturned', { status: response.status });
-    try { detail = JSON.parse(raw).error || detail; } catch { /* use status */ }
-    throw new Error(detail);
+}
+
+function writeWavHeader(view, frameCount, sampleRate) {
+  const writeText = (offset, value) => {
+    for (let index = 0; index < value.length; index += 1) view.setUint8(offset + index, value.charCodeAt(index));
+  };
+  writeText(0, 'RIFF');
+  view.setUint32(4, 36 + frameCount * 2, true);
+  writeText(8, 'WAVE');
+  writeText(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeText(36, 'data');
+  view.setUint32(40, frameCount * 2, true);
+}
+
+function encodeWitWavChunk(audioBuffer, startSeconds, durationSeconds) {
+  const sourceRate = audioBuffer.sampleRate;
+  const sourceStart = Math.floor(startSeconds * sourceRate);
+  const frameCount = Math.ceil(durationSeconds * WIT_SAMPLE_RATE);
+  const channels = Array.from({ length: audioBuffer.numberOfChannels }, (_, index) => audioBuffer.getChannelData(index));
+  const output = new ArrayBuffer(44 + frameCount * 2);
+  const view = new DataView(output);
+  writeWavHeader(view, frameCount, WIT_SAMPLE_RATE);
+
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    const sourcePosition = sourceStart + frame * sourceRate / WIT_SAMPLE_RATE;
+    const left = Math.min(Math.floor(sourcePosition), audioBuffer.length - 1);
+    const right = Math.min(left + 1, audioBuffer.length - 1);
+    const fraction = sourcePosition - left;
+    let sample = 0;
+    for (const channel of channels) sample += channel[left] + (channel[right] - channel[left]) * fraction;
+    sample = Math.max(-1, Math.min(1, sample / channels.length));
+    view.setInt16(44 + frame * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
   }
-  return extractText(parseWitPayloads(raw));
+  return new Blob([output], { type: 'audio/wav' });
+}
+
+function quietWitSplit(audioBuffer, startSeconds, maximumEndSeconds) {
+  const channel = audioBuffer.getChannelData(0);
+  const sampleRate = audioBuffer.sampleRate;
+  const searchStart = Math.max(startSeconds, maximumEndSeconds - WIT_SPLIT_SEARCH_SECONDS);
+  const windowFrames = Math.max(1, Math.floor(sampleRate * 0.04));
+  const stepFrames = Math.max(1, Math.floor(sampleRate * 0.02));
+  let quietestFrame = Math.floor(maximumEndSeconds * sampleRate);
+  let quietestLevel = Infinity;
+  for (let frame = Math.floor(searchStart * sampleRate); frame + windowFrames < audioBuffer.length && frame / sampleRate < maximumEndSeconds; frame += stepFrames) {
+    let level = 0;
+    for (let offset = 0; offset < windowFrames; offset += 8) level += Math.abs(channel[frame + offset]);
+    if (level < quietestLevel) {
+      quietestLevel = level;
+      quietestFrame = frame + Math.floor(windowFrames / 2);
+    }
+  }
+  return Math.max(startSeconds + 1, Math.min(maximumEndSeconds, quietestFrame / sampleRate));
+}
+
+async function createWitAudioChunks(file) {
+  if (!AudioContextClass) throw new Error(t('longAudioDecodeFailed'));
+  showProgress('preparingAudioChunks');
+  const context = new AudioContextClass();
+  try {
+    const audioBuffer = await context.decodeAudioData(await file.arrayBuffer());
+    const segments = [];
+    let start = 0;
+    while (start < audioBuffer.duration) {
+      const maximumEnd = Math.min(start + WIT_CHUNK_SECONDS, audioBuffer.duration);
+      const end = maximumEnd < audioBuffer.duration ? quietWitSplit(audioBuffer, start, maximumEnd) : maximumEnd;
+      segments.push({ start, duration: end - start });
+      start = end;
+    }
+    const chunks = [];
+    for (const segment of segments) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      chunks.push(encodeWitWavChunk(audioBuffer, segment.start, segment.duration));
+      showProgress('preparingAudioChunks', chunks.length / segments.length * 100);
+    }
+    return chunks;
+  } catch (error) {
+    throw new Error(`${t('longAudioDecodeFailed')}: ${error.message}`);
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+function uploadWitAudio(body, contentType, index, total) {
+  const token = state.clientToken;
+  const chunked = total > 1;
+  const params = { current: index + 1, total };
+  const uploadKey = chunked ? 'audioChunkUploadProgress' : 'audioUploadProgress';
+  const processingKey = chunked ? 'processingAudioChunk' : 'awaitingTranscription';
+  showProgress(uploadKey, index / total * 100, params);
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', 'https://api.wit.ai/dictation?v=20240304');
+    request.setRequestHeader('Authorization', `Bearer ${token}`);
+    request.setRequestHeader('Content-Type', contentType);
+    request.upload.addEventListener('progress', (event) => {
+      const chunkProgress = event.lengthComputable ? event.loaded / event.total : 0;
+      showProgress(uploadKey, (index + chunkProgress) / total * 100, params);
+    });
+    request.upload.addEventListener('load', () => showProgress(processingKey, (index + 1) / total * 100, params));
+    request.addEventListener('load', () => {
+      const raw = request.responseText || '';
+      if (request.status < 200 || request.status >= 300) {
+        let detail = t('witReturned', { status: request.status });
+        try { detail = JSON.parse(raw).error || detail; } catch { /* use status */ }
+        reject(new Error(detail));
+        return;
+      }
+      resolve(extractText(parseWitPayloads(raw)));
+    });
+    request.addEventListener('error', () => reject(new TypeError(t('failed'))));
+    request.addEventListener('abort', () => reject(new Error(t('failed'))));
+    request.send(body);
+  });
+}
+
+async function transcribeExternally(file) {
+  if (!state.clientToken) throw new Error(t('configMissing'));
+  const duration = await selectedAudioDuration();
+  const requiresChunkPreparation = duration === null || duration > WIT_CHUNK_SECONDS;
+  const bodies = requiresChunkPreparation ? await createWitAudioChunks(file) : [file];
+  const contentType = requiresChunkPreparation ? 'audio/wav' : getWitContentType(file);
+  const transcripts = [];
+  for (let index = 0; index < bodies.length; index += 1) {
+    try {
+      transcripts.push(await uploadWitAudio(bodies[index], contentType, index, bodies.length));
+    } catch (error) {
+      if (bodies.length === 1) throw error;
+      throw new Error(`${t('audioChunkFailed', { current: index + 1, total: bodies.length })}: ${error.message}`);
+    }
+  }
+  return transcripts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 async function transcribeWithWhisper() {
   setStatus('whisperLoading', 'active');
   const whisper = await getWhisperPipeline();
   setStatus('whisperTranscribing', 'active');
+  showProgress('localTranscriptionProgress');
   const result = await whisper(state.objectUrl, {
     language: state.language === 'de' ? 'german' : 'english',
     task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
@@ -632,6 +868,7 @@ async function transcribeWithWhisper() {
 
 async function transcribeWithWebSpeech(file) {
   await ensureWebSpeechReady();
+  showProgress('localTranscriptionProgress');
   if (!AudioContextClass) throw new Error(t('localUnsupported'));
   const context = new AudioContextClass();
   let source;
@@ -720,6 +957,7 @@ async function transcribe() {
     elements.languageSelect.disabled = false;
     elements.transcriptionMode.disabled = false;
     elements.transcribe.classList.remove('loading');
+    hideProgress();
     updateTranscribeAvailability();
   }
 }

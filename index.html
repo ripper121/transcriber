@@ -84,6 +84,16 @@
         <span class="button-loader" aria-hidden="true"></span>
       </button>
 
+      <div class="operation-progress hidden" id="operationProgress" aria-live="polite">
+        <div class="progress-copy">
+          <span id="progressLabel">Processing…</span>
+          <span id="progressValue"></span>
+        </div>
+        <div class="progress-track" id="progressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+          <span id="progressBar"></span>
+        </div>
+      </div>
+
       <div class="status-row" id="statusRow" aria-live="polite">
         <span class="status-dot"></span><span id="statusText" data-i18n="chooseFile">Choose a voice message to begin</span>
       </div>
