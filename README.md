@@ -36,3 +36,11 @@ Open FckVoiceMsg in Chrome and choose **Install app**. After installation, share
 ## Install on iPhone
 
 Open FckVoiceMsg in Safari, tap **Share**, and select **Add to Home Screen**. To transcribe a WhatsApp voice message or video, save it to **Files**, open FckVoiceMsg, and choose the saved media file.
+
+## License
+
+Copyright © 2026 ripper121.
+
+This project is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](LICENSE). You may use, share, and adapt it for noncommercial purposes with attribution. Adaptations must be distributed under the same license. Commercial use requires separate written permission.
+
+Third-party components and services remain subject to their respective licenses and terms.
