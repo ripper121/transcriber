@@ -14,8 +14,6 @@ const supportsWebSpeechTranscription = Boolean(
   && AudioContextClass
 );
 const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-const TRANSFORMERS_FALLBACK_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0';
-const TRANSFORMERS_FALLBACK_STORAGE_KEY = 'fckvoicemsg.transformersCompatibilityVersion';
 const WHISPER_CACHE_KEY = 'fckvoicemsg-whisper-cache-v2';
 const PARAKEET_MODULE_URL = 'https://cdn.jsdelivr.net/npm/parakeet.js@1.4.4/+esm';
 const WIT_CHUNK_SECONDS = 270;
@@ -59,7 +57,6 @@ const PROVIDER_CONSENT_KEYS = Object.freeze({
   google: 'fckvoicemsg.consent.google'
 });
 let transformersModulePromise;
-let transformersModuleUrl = initialTransformersModuleUrl();
 let whisperPipelinePromise;
 let whisperPipelineModel = '';
 let whisperDownloadState = { model: '', files: new Map(), displayedPercent: 0 };
@@ -150,7 +147,7 @@ Object.assign(translations.en, {
   localPreparing: 'Checking local speech recognition…', localDownloading: 'Downloading the browser language pack once…',
   localReady: 'Local transcription is ready', localUnsupported: 'Local transcription is not supported by this browser',
   localFailed: 'Local transcription failed', localDecodeFailed: 'This audio format cannot be decoded locally by the browser',
-  whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…', whisperCompatibilityRetry: 'Retrying Whisper with the compatibility runtime…',
+  whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…',
   parakeetLoading: 'Downloading or loading Parakeet Ultra…', parakeetTranscribing: 'Parakeet Ultra is transcribing locally…',
   webSpeechTranscribing: 'The Web Speech API is transcribing locally…', webGpuUnavailable: 'WebGPU is not supported by this browser',
   unavailableSuffix: 'not available', checkingSuffix: 'checking…', installedSuffix: 'installed', noModeAvailable: 'No transcription mode is available in this browser',
@@ -167,7 +164,7 @@ Object.assign(translations.de, {
   localPreparing: 'Lokale Spracherkennung wird geprüft…', localDownloading: 'Browser-Sprachpaket wird einmalig geladen…',
   localReady: 'Lokale Transkription ist bereit', localUnsupported: 'Lokale Transkription wird von diesem Browser nicht unterstützt',
   localFailed: 'Lokale Transkription fehlgeschlagen', localDecodeFailed: 'Dieses Audioformat kann der Browser lokal nicht dekodieren',
-  whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…', whisperCompatibilityRetry: 'Whisper wird mit der Kompatibilitätsversion erneut versucht…',
+  whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…',
   parakeetLoading: 'Parakeet Ultra wird geladen oder heruntergeladen…', parakeetTranscribing: 'Parakeet Ultra transkribiert lokal…',
   webSpeechTranscribing: 'Die Web Speech API transkribiert lokal…', webGpuUnavailable: 'WebGPU wird von diesem Browser nicht unterstützt',
   unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', installedSuffix: 'installiert', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar',
@@ -1016,36 +1013,13 @@ async function setTranscriptionMode(mode) {
   }
 }
 
-function initialTransformersModuleUrl() {
-  try {
-    if (localStorage.getItem(TRANSFORMERS_FALLBACK_STORAGE_KEY) === '4.2.0') return TRANSFORMERS_FALLBACK_MODULE_URL;
-  } catch { /* storage may be disabled */ }
-  return TRANSFORMERS_MODULE_URL;
-}
-
-function isWhisperDeferredDispatchError(error) {
-  return String(error?.message || error).includes('No cached or pending pipeline for deferred dispatch');
-}
-
-async function enableWhisperCompatibilityFallback() {
-  if (transformersModuleUrl === TRANSFORMERS_FALLBACK_MODULE_URL) return;
-  const previousPipelinePromise = whisperPipelinePromise;
-  whisperPipelinePromise = null;
-  whisperPipelineModel = '';
-  const previousPipeline = await previousPipelinePromise?.catch(() => null);
-  try { await previousPipeline?.dispose?.(); } catch { /* discard the failed WebGPU pipeline */ }
-  transformersModulePromise = null;
-  transformersModuleUrl = TRANSFORMERS_FALLBACK_MODULE_URL;
-  try { localStorage.setItem(TRANSFORMERS_FALLBACK_STORAGE_KEY, '4.2.0'); } catch { /* storage may be disabled */ }
-}
-
 async function getWhisperPipeline() {
   if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
   const modelConfig = WHISPER_MODES[state.mode];
   if (!modelConfig) throw new Error(t('localUnsupported'));
   const { model } = modelConfig;
   showProgress('preparingModel');
-  if (!transformersModulePromise) transformersModulePromise = import(transformersModuleUrl);
+  if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
   const transformers = await transformersModulePromise;
   transformers.env.useBrowserCache = true;
   transformers.env.cacheKey = WHISPER_CACHE_KEY;
@@ -1295,7 +1269,7 @@ async function transcribeExternally(file, knownDuration = null) {
 
 async function transcribeWithWhisper(file) {
   setStatus('whisperLoading', 'active');
-  let whisper = await getWhisperPipeline();
+  const whisper = await getWhisperPipeline();
   setStatus('whisperTranscribing', 'active');
   showProgress('localTranscriptionProgress');
   const url = file === state.file ? state.objectUrl : URL.createObjectURL(file);
@@ -1303,30 +1277,10 @@ async function transcribeWithWhisper(file) {
     language: state.language === 'de' ? 'german' : 'english',
     task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
   });
-  let durationMs = 0;
-  const runMeasured = async (pipeline) => {
-    const startedAt = performance.now();
-    try {
-      return await run(pipeline);
-    } finally {
-      durationMs += performance.now() - startedAt;
-    }
-  };
+  const startedAt = performance.now();
   try {
-    let result;
-    try {
-      result = await runMeasured(whisper);
-    } catch (error) {
-      if (!isWhisperDeferredDispatchError(error) || transformersModuleUrl === TRANSFORMERS_FALLBACK_MODULE_URL) throw error;
-      setStatus('whisperCompatibilityRetry', 'active');
-      showProgress('preparingModel');
-      await enableWhisperCompatibilityFallback();
-      whisper = await getWhisperPipeline();
-      setStatus('whisperTranscribing', 'active');
-      showProgress('localTranscriptionProgress');
-      result = await runMeasured(whisper);
-    }
-    return { text: result?.text?.trim() || '', durationMs };
+    const result = await run(whisper);
+    return { text: result?.text?.trim() || '', durationMs: performance.now() - startedAt };
   } finally {
     if (file !== state.file) URL.revokeObjectURL(url);
   }
