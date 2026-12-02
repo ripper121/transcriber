@@ -25,6 +25,7 @@ Locally cached models and installed browser language packs are marked as **insta
 - **Local · Whisper Large v3 Turbo (760 MB)** provides the highest local accuracy with a browser-oriented, Q4-quantized Large model.
 - All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline. If the current WebGPU runtime hits its known deferred-dispatch pipeline error, the app retries once with Transformers.js 4.2.0 and remembers that compatibility version.
 - **Local · Parakeet Ultra (670 MB)** runs Moondream's multilingual 0.6B model locally through Parakeet.js and WebAssembly. The int8 ONNX model is downloaded on first use and cached in IndexedDB.
+- Local model downloads are pinned to specific Hugging Face commit revisions. Updating a revision creates revision-specific cache entries, so every app release uses a reproducible model version and downloads an update only when explicitly selected by the app.
 - **Local · Web Speech API** uses the browser's on-device speech recognition and language pack. This experimental option is only enabled when the required browser APIs are available.
 
 For videos, the audio track is extracted locally in the browser as a mono 16 kHz WAV file before transcription. Videos can be up to 250 MB; supported containers depend on the codecs available in the browser. Audio files retain their 25 MB limit.

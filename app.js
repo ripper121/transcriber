@@ -16,6 +16,7 @@ const supportsWebSpeechTranscription = Boolean(
 const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 const TRANSFORMERS_FALLBACK_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0';
 const TRANSFORMERS_FALLBACK_STORAGE_KEY = 'fckvoicemsg.transformersCompatibilityVersion';
+const WHISPER_CACHE_KEY = 'fckvoicemsg-whisper-cache-v2';
 const PARAKEET_MODULE_URL = 'https://cdn.jsdelivr.net/npm/parakeet.js@1.4.4/+esm';
 const WIT_CHUNK_SECONDS = 270;
 const WIT_SPLIT_SEARCH_SECONDS = 20;
@@ -27,20 +28,24 @@ const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|3gp)$/i;
 const WHISPER_MODES = Object.freeze({
   'whisper-small': {
     model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode', estimatedBytes: 559 * 1024 * 1024,
+    revision: '36050c46d777d46dc4b5f43f6d90574fc38f8732',
     dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }
   },
   'whisper-medium': {
     model: 'onnx-community/whisper-medium-ONNX', labelKey: 'whisperMediumMode', estimatedBytes: 680000000,
+    revision: 'd3978248a6b5de6df7ec29ddfbde3993845fa806',
     dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }
   },
   'whisper-large': {
     model: 'onnx-community/whisper-large-v3-turbo', labelKey: 'whisperLargeMode', estimatedBytes: 760000000,
+    revision: '360ebcde2559d60bb474678be3c1de9ef347d01a',
     dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }
   }
 });
 const PARAKEET_MODE = 'parakeet-ultra';
 const PARAKEET_CONFIG = Object.freeze({
   model: 'Masterx/parakeet-tdt-0.6b-ultra-onnx',
+  revision: '99b09f030a5a6efeaa13cf2cf54592100ce2c3f1',
   labelKey: 'parakeetUltraMode',
   estimatedBytes: 671 * 1024 * 1024
 });
@@ -609,10 +614,10 @@ async function checkInstalledWhisperModes() {
   const installed = Object.fromEntries(Object.keys(WHISPER_MODES).map((mode) => [mode, false]));
   if (!('caches' in window)) return installed;
   try {
-    const cache = await caches.open('fckvoicemsg-whisper-cache');
+    const cache = await caches.open(WHISPER_CACHE_KEY);
     const urls = (await cache.keys()).map((request) => decodeURI(request.url));
     for (const [mode, config] of Object.entries(WHISPER_MODES)) {
-      const modelRoot = `/${config.model}/resolve/main/`;
+      const modelRoot = `/${config.model}/resolve/${config.revision}/`;
       installed[mode] = whisperModelFilenames(config).every((filename) => urls.some((url) => url.includes(`${modelRoot}${filename}`)));
     }
   } catch { /* cache access may be disabled */ }
@@ -636,8 +641,9 @@ async function checkInstalledParakeetMode() {
         request.onsuccess = () => resolve(request.result.map(String));
         request.onerror = () => reject(request.error);
       });
+      const revisionKey = `hf-${PARAKEET_CONFIG.model}-${PARAKEET_CONFIG.revision}-`;
       return ['encoder-model.int8.onnx', 'decoder_joint-model.int8.onnx', 'vocab.txt']
-        .every((filename) => keys.some((key) => key.includes(PARAKEET_CONFIG.model) && key.endsWith(filename)));
+        .every((filename) => keys.some((key) => key.includes(revisionKey) && key.endsWith(filename)));
     } finally {
       db.close();
     }
@@ -1042,7 +1048,7 @@ async function getWhisperPipeline() {
   if (!transformersModulePromise) transformersModulePromise = import(transformersModuleUrl);
   const transformers = await transformersModulePromise;
   transformers.env.useBrowserCache = true;
-  transformers.env.cacheKey = 'fckvoicemsg-whisper-cache';
+  transformers.env.cacheKey = WHISPER_CACHE_KEY;
   transformers.env.allowLocalModels = false;
   if (!whisperPipelinePromise || whisperPipelineModel !== model) {
     if (whisperPipelinePromise) {
@@ -1053,6 +1059,7 @@ async function getWhisperPipeline() {
     whisperDownloadState = { model, files: new Map(), displayedPercent: 0 };
     whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', model, {
       device: 'webgpu',
+      revision: modelConfig.revision,
       dtype: modelConfig.dtype,
       progress_callback: whisperDownloadProgress
     }).catch((error) => {
@@ -1078,6 +1085,7 @@ async function getParakeetModel() {
   if (!parakeetModelPromise) {
     parakeetDownloadState = { model: PARAKEET_CONFIG.model, files: new Map(), displayedPercent: 0 };
     parakeetModelPromise = parakeet.fromHub(PARAKEET_CONFIG.model, {
+      revision: PARAKEET_CONFIG.revision,
       backend: 'wasm',
       encoderQuant: 'int8',
       decoderQuant: 'int8',
