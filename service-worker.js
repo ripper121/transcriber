@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'voiceink-static-v17';
+const STATIC_CACHE = 'voiceink-static-v18';
 const SHARE_CACHE = 'voiceink-shares';
 const TRANSFORMERS_CACHE = 'fckvoicemsg-transformers-runtime-v1';
 const APP_SHELL = ['./', './index.html', './styles.css', './app.js', './app.json', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './images/brand-meme.png'];
@@ -12,11 +12,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       try {
         const formData = await event.request.formData();
-        const file = formData.get('audio');
+        const file = formData.get('media') || formData.get('audio');
         if (!(file instanceof File) || !file.size) return Response.redirect(new URL('./?shareError=empty', event.request.url), 303);
         const id = `${Date.now()}-${crypto.randomUUID()}`;
         const requestUrl = new URL(`./shared-audio/${encodeURIComponent(id)}`, event.request.url).href;
-        const headers = new Headers({ 'Content-Type': file.type || 'audio/ogg', 'X-VoiceInk-Name': encodeURIComponent(file.name || 'whatsapp-voice-message.opus') });
+        const isVideo = file.type.startsWith('video/');
+        const fallbackName = isVideo ? 'whatsapp-video.mp4' : 'whatsapp-voice-message.opus';
+        const fallbackType = isVideo ? 'video/mp4' : 'audio/ogg';
+        const headers = new Headers({ 'Content-Type': file.type || fallbackType, 'X-VoiceInk-Name': encodeURIComponent(file.name || fallbackName) });
         const cache = await caches.open(SHARE_CACHE);
         await cache.put(requestUrl, new Response(file, { headers }));
         return Response.redirect(new URL(`./?share=${encodeURIComponent(id)}`, event.request.url), 303);

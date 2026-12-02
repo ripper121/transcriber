@@ -16,6 +16,10 @@ const TRANSFORMERS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/trans
 const WIT_CHUNK_SECONDS = 270;
 const WIT_SPLIT_SEARCH_SECONDS = 20;
 const WIT_SAMPLE_RATE = 16000;
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+const AUDIO_FILE_PATTERN = /\.(opus|ogg|oga|m4a|mp3|wav)$/i;
+const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|3gp)$/i;
 const WHISPER_MODES = Object.freeze({
   'whisper-small': {
     model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode', estimatedBytes: 559 * 1024 * 1024,
@@ -39,49 +43,49 @@ let whisperDownloadState = { model: '', files: new Map(), displayedPercent: 0 };
 
 const translations = {
   en: {
-    pageTitle: 'FckVoiceMsg — Voice messages, readable', metaDescription: 'Turn WhatsApp voice messages into readable text.',
+    pageTitle: 'FckVoiceMsg — Voice messages and videos, readable', metaDescription: 'Turn WhatsApp voice messages and videos into readable text.',
     brandHome: 'FckVoiceMsg home', languageLabel: 'Language', languageAria: 'Transcription and interface language', eyebrow: 'No more pressing play',
-    heroTitle: 'Voice messages,', heroEmphasis: 'made readable.', heroCopy: 'Share a WhatsApp voice note or choose an audio file. FckVoiceMsg turns it into readable text.',
-    workspaceAria: 'Transcription workspace', dropTitle: 'Drop a voice message here', dropHint: 'or tap to choose audio from your device', audioFile: 'Audio file',
+    heroTitle: 'Voice messages,', heroEmphasis: 'made readable.', heroCopy: 'Share a WhatsApp voice note or video. FckVoiceMsg turns its speech into readable text.',
+    workspaceAria: 'Transcription workspace', dropTitle: 'Drop a voice message or video here', dropHint: 'or tap to choose audio or video from your device', audioFile: 'Audio file', videoFile: 'Video file',
     remove: 'Remove', transcribe: 'Transcribe message', chooseFile: 'Choose a voice message to begin', transcriptLabel: 'Transcript', readyToRead: 'Ready to read',
     copy: 'Copy', share: 'Share', summarizeAria: 'Summarize transcript as TL;DR', builtForPhone: 'Built for your phone', threeTaps: 'Three taps from voice to text.', install: 'Install',
-    installStep: 'Add FckVoiceMsg to your home screen so it behaves like an app.', shareStep: 'On Android, share a WhatsApp voice message directly to FckVoiceMsg.',
+    installStep: 'Add FckVoiceMsg to your home screen so it behaves like an app.', shareStep: 'On Android, share a WhatsApp voice message or video directly to FckVoiceMsg.',
     read: 'Read', readStep: 'Copy, share, or quietly read the transcript in seconds.', installApp: 'Install the app', installTitle: 'Keep FckVoiceMsg one tap away.',
     installDescription: 'Install it for the fastest route from WhatsApp to a transcript.', installVoiceInk: 'Install FckVoiceMsg', iosGuideButton: 'iPhone setup & Shortcut guide',
-    footerPrivacy: 'Your audio is only processed for transcription and is not stored by FckVoiceMsg.', closeGuide: 'Close guide', iphoneSetup: 'iPhone setup',
+    footerPrivacy: 'Your media is only processed for transcription and is not stored by FckVoiceMsg.', closeGuide: 'Close guide', iphoneSetup: 'iPhone setup',
     iphoneTitle: 'Make it feel at home on iOS.', iosStep1Title: 'Install FckVoiceMsg', iosStep1Text: 'Open this page in Safari, tap Share, then choose Add to Home Screen.',
     iosStep2Title: 'Save the voice message', iosStep2Text: 'In WhatsApp, share the voice message and choose Save to Files.', iosStep3Title: 'Open and choose',
     iosStep3Text: 'Launch FckVoiceMsg and tap the upload area. Your recently saved audio is easy to select.', shortcutTitle: 'Optional Shortcuts recipe',
     shortcutText: 'Create a Shortcut named “Send to FckVoiceMsg” that receives Media from the Share Sheet, uses Save File, then Open URLs with this page’s address. iOS still requires you to choose the saved file in FckVoiceMsg.',
     iosLimitation: 'Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.',
-    ready: 'Ready to transcribe', loadingConfig: 'Preparing transcription…', unsupportedFile: 'Please choose a supported audio file', tooLarge: 'This file is larger than 25 MB',
+    ready: 'Ready to transcribe', loadingConfig: 'Preparing transcription…', unsupportedFile: 'Please choose a supported audio or video file', audioTooLarge: 'This audio file is larger than 25 MB', videoTooLarge: 'This video is larger than 250 MB',
     whatsappFile: 'WhatsApp voice message', configMissing: 'Transcription is currently unavailable', configUnavailable: 'Transcription is currently unavailable',
-    sending: 'Transcribing audio…', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', failed: 'Transcription failed',
-    browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared audio was not found', sharedReceived: 'Voice message received from WhatsApp',
+    sending: 'Transcribing audio…', extractingVideoAudio: 'Extracting the audio track locally…', videoAudioExtractionFailed: 'The browser could not read this video’s audio track', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', failed: 'Transcription failed',
+    browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared media was not found', sharedReceived: 'Media received from WhatsApp',
     copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', installedInfoSummary: 'Installation & usage guide', browserInstall: 'Use your browser menu and choose “Install app”',
     iosInstalledTitle: 'FckVoiceMsg is on your Home Screen.', iosAddTitle: 'Add FckVoiceMsg to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
     iosShowSteps: 'Show iPhone install steps', offlineFailed: 'Offline support could not start', updateInstalling: 'A new version is being installed…', witReturned: 'The transcription service returned status {status}'
   },
   de: {
-    pageTitle: 'FckVoiceMsg — Sprachnachrichten lesbar gemacht', metaDescription: 'WhatsApp-Sprachnachrichten in lesbaren Text umwandeln.',
+    pageTitle: 'FckVoiceMsg — Sprachnachrichten und Videos lesbar gemacht', metaDescription: 'WhatsApp-Sprachnachrichten und Videos in lesbaren Text umwandeln.',
     brandHome: 'FckVoiceMsg Startseite', languageLabel: 'Sprache', languageAria: 'Sprache für Transkription und Benutzeroberfläche', eyebrow: 'Nie wieder alles abspielen',
-    heroTitle: 'Sprachnachrichten,', heroEmphasis: 'lesbar gemacht.', heroCopy: 'Teile eine WhatsApp-Sprachnachricht oder wähle eine Audiodatei aus. FckVoiceMsg wandelt sie in lesbaren Text um.',
-    workspaceAria: 'Bereich für die Transkription', dropTitle: 'Sprachnachricht hier ablegen', dropHint: 'oder tippen, um eine Audiodatei auszuwählen', audioFile: 'Audiodatei',
+    heroTitle: 'Sprachnachrichten,', heroEmphasis: 'lesbar gemacht.', heroCopy: 'Teile eine WhatsApp-Sprachnachricht oder ein Video. FckVoiceMsg wandelt die Sprache darin in lesbaren Text um.',
+    workspaceAria: 'Bereich für die Transkription', dropTitle: 'Sprachnachricht oder Video hier ablegen', dropHint: 'oder tippen, um Audio oder Video auszuwählen', audioFile: 'Audiodatei', videoFile: 'Videodatei',
     remove: 'Entfernen', transcribe: 'Nachricht transkribieren', chooseFile: 'Wähle zuerst eine Sprachnachricht aus', transcriptLabel: 'Transkript', readyToRead: 'Bereit zum Lesen',
     copy: 'Kopieren', share: 'Teilen', summarizeAria: 'Transkript als TL;DR zusammenfassen', builtForPhone: 'Für dein Smartphone gemacht', threeTaps: 'Mit drei Schritten von Sprache zu Text.', install: 'Installieren',
-    installStep: 'Füge FckVoiceMsg zum Home-Bildschirm hinzu, damit es sich wie eine App verhält.', shareStep: 'Unter Android kannst du eine WhatsApp-Sprachnachricht direkt mit FckVoiceMsg teilen.',
+    installStep: 'Füge FckVoiceMsg zum Home-Bildschirm hinzu, damit es sich wie eine App verhält.', shareStep: 'Unter Android kannst du eine WhatsApp-Sprachnachricht oder ein Video direkt mit FckVoiceMsg teilen.',
     read: 'Lesen', readStep: 'Lies, kopiere oder teile das Transkript in wenigen Sekunden.', installApp: 'App installieren', installTitle: 'FckVoiceMsg immer nur einen Tipp entfernt.',
     installDescription: 'Installiere die App für den schnellsten Weg von WhatsApp zum Transkript.', installVoiceInk: 'FckVoiceMsg installieren', iosGuideButton: 'iPhone-Einrichtung & Kurzbefehle',
-    footerPrivacy: 'Dein Audio wird nur zur Transkription verarbeitet und nicht von FckVoiceMsg gespeichert.', closeGuide: 'Anleitung schließen', iphoneSetup: 'iPhone-Einrichtung',
+    footerPrivacy: 'Deine Mediendatei wird nur zur Transkription verarbeitet und nicht von FckVoiceMsg gespeichert.', closeGuide: 'Anleitung schließen', iphoneSetup: 'iPhone-Einrichtung',
     iphoneTitle: 'FckVoiceMsg auf iOS wie eine App nutzen.', iosStep1Title: 'FckVoiceMsg installieren', iosStep1Text: 'Öffne diese Seite in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm.',
     iosStep2Title: 'Sprachnachricht speichern', iosStep2Text: 'Teile die Sprachnachricht in WhatsApp und wähle In Dateien sichern.', iosStep3Title: 'Öffnen und auswählen',
     iosStep3Text: 'Öffne FckVoiceMsg und tippe auf den Upload-Bereich. Die zuletzt gespeicherte Audiodatei lässt sich dort auswählen.', shortcutTitle: 'Optionaler Kurzbefehl',
     shortcutText: 'Erstelle einen Kurzbefehl namens „An FckVoiceMsg senden“, der Medien aus dem Teilen-Menü annimmt, Datei sichern verwendet und anschließend mit URLs öffnen diese Seite öffnet. Die gespeicherte Datei muss in FckVoiceMsg weiterhin ausgewählt werden.',
     iosLimitation: 'Safari kann eine installierte PWA derzeit nicht als Ziel für Dateien im Teilen-Menü registrieren. Eine vollautomatische Übergabe benötigt eine native Share-Erweiterung oder ein Upload-Backend.',
-    ready: 'Bereit zum Transkribieren', loadingConfig: 'Transkription wird vorbereitet…', unsupportedFile: 'Bitte wähle eine unterstützte Audiodatei aus', tooLarge: 'Die Datei ist größer als 25 MB',
+    ready: 'Bereit zum Transkribieren', loadingConfig: 'Transkription wird vorbereitet…', unsupportedFile: 'Bitte wähle eine unterstützte Audio- oder Videodatei aus', audioTooLarge: 'Die Audiodatei ist größer als 25 MB', videoTooLarge: 'Das Video ist größer als 250 MB',
     whatsappFile: 'WhatsApp-Sprachnachricht', configMissing: 'Die Transkription ist derzeit nicht verfügbar', configUnavailable: 'Die Transkription ist derzeit nicht verfügbar',
-    sending: 'Audio wird transkribiert…', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', failed: 'Transkription fehlgeschlagen',
-    browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Audiodatei wurde nicht gefunden', sharedReceived: 'Sprachnachricht von WhatsApp empfangen',
+    sending: 'Audio wird transkribiert…', extractingVideoAudio: 'Audiospur wird lokal aus dem Video extrahiert…', videoAudioExtractionFailed: 'Der Browser konnte die Audiospur dieses Videos nicht lesen', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', failed: 'Transkription fehlgeschlagen',
+    browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Mediendatei wurde nicht gefunden', sharedReceived: 'Mediendatei von WhatsApp empfangen',
     copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', installedInfoSummary: 'Installation & Anleitung', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
     iosInstalledTitle: 'FckVoiceMsg ist auf deinem Home-Bildschirm.', iosAddTitle: 'FckVoiceMsg zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere FckVoiceMsg über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
     iosShowSteps: 'iPhone-Installationsschritte anzeigen', offlineFailed: 'Offline-Unterstützung konnte nicht gestartet werden', updateInstalling: 'Eine neue Version wird installiert…', witReturned: 'Der Transkriptionsdienst meldet Status {status}'
@@ -97,7 +101,7 @@ Object.assign(translations.en, {
   iosReadStep: 'Open FckVoiceMsg, choose the saved audio, and read the transcript.',
   androidBuiltForPhone: 'Built for Android',
   androidInstallStep: 'Install FckVoiceMsg from Chrome so it behaves like an app.',
-  androidShareStep: 'Share a WhatsApp voice message directly to FckVoiceMsg.',
+  androidShareStep: 'Share a WhatsApp voice message or video directly to FckVoiceMsg.',
   androidReadStep: 'Transcribe, copy, or share the text in seconds.'
 });
 
@@ -110,7 +114,7 @@ Object.assign(translations.de, {
   iosReadStep: '\u00d6ffne FckVoiceMsg, w\u00e4hle das gespeicherte Audio und lies das Transkript.',
   androidBuiltForPhone: 'F\u00fcr Android gemacht',
   androidInstallStep: 'Installiere FckVoiceMsg \u00fcber Chrome, damit es sich wie eine App verh\u00e4lt.',
-  androidShareStep: 'Teile eine WhatsApp-Sprachnachricht direkt mit FckVoiceMsg.',
+  androidShareStep: 'Teile eine WhatsApp-Sprachnachricht oder ein Video direkt mit FckVoiceMsg.',
   androidReadStep: 'Transkribiere, kopiere oder teile den Text in wenigen Sekunden.'
 });
 
@@ -165,7 +169,7 @@ Object.assign(translations.de, {
 });
 
 const state = {
-  file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
+  file: null, objectUrl: null, isVideo: false, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
   webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
   modeAvailability: { external: null, 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, webspeech: null },
@@ -173,7 +177,7 @@ const state = {
 };
 
 const elements = {
-  fileInput: $('#fileInput'), dropZone: $('#dropZone'), audioCard: $('#audioCard'), audioPlayer: $('#audioPlayer'),
+  fileInput: $('#fileInput'), dropZone: $('#dropZone'), audioCard: $('#audioCard'), audioPlayer: $('#audioPlayer'), videoPlayer: $('#videoPlayer'),
   fileName: $('#fileName'), fileDetails: $('#fileDetails'), transcribe: $('#transcribeButton'), statusRow: $('#statusRow'),
   statusText: $('#statusText'), resultPanel: $('#resultPanel'), transcript: $('#transcript'), installButton: $('#installButton'),
   languageSelect: $('#languageSelect'), transcriptionMode: $('#transcriptionMode'), modeHint: $('#modeHint'),
@@ -292,7 +296,7 @@ function formatBytes(bytes) {
 
 function updateFileDetails() {
   if (!state.file) return;
-  elements.fileDetails.textContent = `${formatBytes(state.file.size)} · ${state.file.type || 'audio'}`;
+  elements.fileDetails.textContent = `${formatBytes(state.file.size)} · ${state.file.type || t(state.isVideo ? 'videoFile' : 'audioFile')}`;
 }
 
 function modeIsReady() {
@@ -486,32 +490,60 @@ function initialTranscriptionMode() {
   return 'external';
 }
 
+function fileIsVideo(file) {
+  return Boolean(file && (file.type.startsWith('video/') || VIDEO_FILE_PATTERN.test(file.name)));
+}
+
+function fileIsSupported(file) {
+  return Boolean(file && (
+    file.type.startsWith('audio/')
+    || file.type.startsWith('video/')
+    || AUDIO_FILE_PATTERN.test(file.name)
+    || VIDEO_FILE_PATTERN.test(file.name)
+  ));
+}
+
 function selectFile(file) {
-  if (!file || (!file.type.startsWith('audio/') && !/\.(opus|ogg|oga|m4a|mp3|wav)$/i.test(file.name))) {
+  if (!fileIsSupported(file)) {
     setStatus('unsupportedFile', 'error');
-    return;
+    return false;
   }
-  if (file.size > 25 * 1024 * 1024) {
-    setStatus('tooLarge', 'error');
-    return;
+  const isVideo = fileIsVideo(file);
+  if (file.size > (isVideo ? MAX_VIDEO_BYTES : MAX_AUDIO_BYTES)) {
+    setStatus(isVideo ? 'videoTooLarge' : 'audioTooLarge', 'error');
+    return false;
   }
   if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
   state.file = file;
+  state.isVideo = isVideo;
   state.objectUrl = URL.createObjectURL(file);
-  elements.audioPlayer.src = state.objectUrl;
-  elements.fileName.textContent = file.name || t('whatsappFile');
+  const activePlayer = isVideo ? elements.videoPlayer : elements.audioPlayer;
+  const inactivePlayer = isVideo ? elements.audioPlayer : elements.videoPlayer;
+  inactivePlayer.pause();
+  inactivePlayer.removeAttribute('src');
+  inactivePlayer.classList.add('hidden');
+  activePlayer.src = state.objectUrl;
+  activePlayer.classList.remove('hidden');
+  elements.fileName.textContent = file.name || (isVideo ? 'whatsapp-video.mp4' : t('whatsappFile'));
   updateFileDetails();
   elements.dropZone.classList.add('hidden');
   elements.audioCard.classList.remove('hidden');
   updateTranscribeAvailability();
   setStatus(modeIsReady() ? 'ready' : state.mode === 'external' ? 'loadingConfig' : 'localPreparing', 'active');
+  return true;
 }
 
 function clearFile() {
   if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
   state.file = null;
   state.objectUrl = null;
+  state.isVideo = false;
+  elements.audioPlayer.pause();
+  elements.videoPlayer.pause();
   elements.audioPlayer.removeAttribute('src');
+  elements.videoPlayer.removeAttribute('src');
+  elements.audioPlayer.classList.remove('hidden');
+  elements.videoPlayer.classList.add('hidden');
   elements.fileInput.value = '';
   elements.dropZone.classList.remove('hidden');
   elements.audioCard.classList.add('hidden');
@@ -705,7 +737,8 @@ async function getWhisperPipeline() {
 }
 
 function selectedAudioDuration() {
-  const knownDuration = Number(elements.audioPlayer.duration);
+  const player = state.isVideo ? elements.videoPlayer : elements.audioPlayer;
+  const knownDuration = Number(player.duration);
   if (Number.isFinite(knownDuration) && knownDuration > 0) return Promise.resolve(knownDuration);
   return new Promise((resolve) => {
     let settled = false;
@@ -713,15 +746,15 @@ function selectedAudioDuration() {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      elements.audioPlayer.removeEventListener('loadedmetadata', finish);
-      elements.audioPlayer.removeEventListener('error', finish);
-      const duration = Number(elements.audioPlayer.duration);
+      player.removeEventListener('loadedmetadata', finish);
+      player.removeEventListener('error', finish);
+      const duration = Number(player.duration);
       resolve(Number.isFinite(duration) && duration > 0 ? duration : null);
     };
     const timeout = setTimeout(finish, 4000);
-    elements.audioPlayer.addEventListener('loadedmetadata', finish, { once: true });
-    elements.audioPlayer.addEventListener('error', finish, { once: true });
-    elements.audioPlayer.load();
+    player.addEventListener('loadedmetadata', finish, { once: true });
+    player.addEventListener('error', finish, { once: true });
+    player.load();
   });
 }
 
@@ -764,6 +797,29 @@ function encodeWitWavChunk(audioBuffer, startSeconds, durationSeconds) {
     view.setInt16(44 + frame * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
   }
   return new Blob([output], { type: 'audio/wav' });
+}
+
+async function prepareMediaForTranscription(file) {
+  if (!fileIsVideo(file)) return { file, duration: null };
+  if (!AudioContextClass) throw new Error(t('videoAudioExtractionFailed'));
+  showProgress('extractingVideoAudio');
+  const context = new AudioContextClass();
+  try {
+    const audioBuffer = await context.decodeAudioData(await file.arrayBuffer());
+    if (!audioBuffer.duration || !audioBuffer.numberOfChannels) throw new Error(t('videoAudioExtractionFailed'));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const wav = encodeWitWavChunk(audioBuffer, 0, audioBuffer.duration);
+    const baseName = (file.name || 'whatsapp-video').replace(/\.[^.]+$/, '');
+    return {
+      file: new File([wav], `${baseName}.wav`, { type: 'audio/wav', lastModified: file.lastModified || Date.now() }),
+      duration: audioBuffer.duration
+    };
+  } catch (error) {
+    const detail = error?.message && error.message !== t('videoAudioExtractionFailed') ? `: ${error.message}` : '';
+    throw new Error(`${t('videoAudioExtractionFailed')}${detail}`);
+  } finally {
+    await context.close().catch(() => {});
+  }
 }
 
 function quietWitSplit(audioBuffer, startSeconds, maximumEndSeconds) {
@@ -846,9 +902,9 @@ function uploadWitAudio(body, contentType, index, total) {
   });
 }
 
-async function transcribeExternally(file) {
+async function transcribeExternally(file, knownDuration = null) {
   if (!state.clientToken) throw new Error(t('configMissing'));
-  const duration = await selectedAudioDuration();
+  const duration = knownDuration ?? await selectedAudioDuration();
   const requiresChunkPreparation = duration === null || duration > WIT_CHUNK_SECONDS;
   const bodies = requiresChunkPreparation ? await createWitAudioChunks(file) : [file];
   const contentType = requiresChunkPreparation ? 'audio/wav' : getWitContentType(file);
@@ -864,16 +920,21 @@ async function transcribeExternally(file) {
   return transcripts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 
-async function transcribeWithWhisper() {
+async function transcribeWithWhisper(file) {
   setStatus('whisperLoading', 'active');
   const whisper = await getWhisperPipeline();
   setStatus('whisperTranscribing', 'active');
   showProgress('localTranscriptionProgress');
-  const result = await whisper(state.objectUrl, {
-    language: state.language === 'de' ? 'german' : 'english',
-    task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
-  });
-  return result?.text?.trim() || '';
+  const url = file === state.file ? state.objectUrl : URL.createObjectURL(file);
+  try {
+    const result = await whisper(url, {
+      language: state.language === 'de' ? 'german' : 'english',
+      task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
+    });
+    return result?.text?.trim() || '';
+  } finally {
+    if (file !== state.file) URL.revokeObjectURL(url);
+  }
 }
 
 async function transcribeWithWebSpeech(file) {
@@ -948,11 +1009,12 @@ async function transcribe() {
   elements.resultPanel.classList.add('hidden');
   setStatus(state.mode === 'external' ? 'sending' : WHISPER_MODES[state.mode] ? 'whisperLoading' : 'webSpeechTranscribing', 'active');
   try {
+    const prepared = await prepareMediaForTranscription(state.file);
     const transcript = WHISPER_MODES[state.mode]
-      ? await transcribeWithWhisper()
+      ? await transcribeWithWhisper(prepared.file)
       : state.mode === 'webspeech'
-        ? await transcribeWithWebSpeech(state.file)
-        : await transcribeExternally(state.file);
+        ? await transcribeWithWebSpeech(prepared.file)
+        : await transcribeExternally(prepared.file, prepared.duration);
     if (!transcript) throw new Error(t('noSpeech'));
     elements.transcript.textContent = transcript;
     elements.resultPanel.classList.remove('hidden');
@@ -982,10 +1044,12 @@ async function loadSharedFile() {
     const response = await cache.match(requestUrl);
     if (!response) throw new Error(t('sharedNotFound'));
     const blob = await response.blob();
-    const name = decodeURIComponent(response.headers.get('X-VoiceInk-Name') || 'whatsapp-voice-message.opus');
-    selectFile(new File([blob], name, { type: blob.type || 'audio/ogg' }));
+    const video = blob.type.startsWith('video/');
+    const name = decodeURIComponent(response.headers.get('X-VoiceInk-Name') || (video ? 'whatsapp-video.mp4' : 'whatsapp-voice-message.opus'));
+    const selected = selectFile(new File([blob], name, { type: blob.type || (video ? 'video/mp4' : 'audio/ogg') }));
     await cache.delete(requestUrl);
     history.replaceState({}, '', location.pathname);
+    if (!selected) return false;
     showToast(t('sharedReceived'));
     return true;
   } catch (error) {

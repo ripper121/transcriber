@@ -2,7 +2,7 @@
   "id": "./",
   "name": "FckVoiceMsg — Voice Message Transcriber",
   "short_name": "FckVoiceMsg",
-  "description": "Turn WhatsApp voice messages into readable text.",
+  "description": "Turn WhatsApp voice messages and videos into readable text.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -23,7 +23,7 @@
       "title": "title",
       "text": "text",
       "files": [
-        { "name": "audio", "accept": ["audio/*", ".opus", ".ogg", ".oga", ".m4a", ".mp3", ".wav"] }
+        { "name": "media", "accept": ["audio/*", "video/*", ".opus", ".ogg", ".oga", ".m4a", ".mp3", ".wav", ".mp4", ".m4v", ".mov", ".webm", ".3gp"] }
       ]
     }
   }

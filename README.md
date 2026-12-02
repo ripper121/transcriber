@@ -1,6 +1,6 @@
 # FckVoiceMsg
 
-FckVoiceMsg turns WhatsApp voice messages and other audio files into readable text. It runs as an installable web app and does not store uploaded audio.
+FckVoiceMsg turns WhatsApp voice messages, videos, and other audio files into readable text. It runs as an installable web app and does not store uploaded media.
 
 Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/transcriber/)**
 
@@ -8,7 +8,7 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 
 1. Open FckVoiceMsg using the link above.
 2. Choose **Deutsch** or **English**. FckVoiceMsg initially follows your browser language and remembers your selection.
-3. Tap the upload area and choose a WhatsApp voice message or audio file.
+3. Tap the upload area and choose a WhatsApp voice message, video, or audio file.
 4. Choose a transcription mode. **External · Wit.ai** is selected by default.
 5. Tap **Transcribe message**.
 6. Read, copy, or share the transcript.
@@ -25,12 +25,14 @@ FckVoiceMsg remembers the selected transcription mode for the next visit.
 - All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline.
 - **Local · Web Speech API** uses the browser's on-device speech recognition and language pack. This experimental option is only enabled when the required browser APIs are available.
 
-Local modes never upload the selected audio file. Their initial model or language-pack download still requires an internet connection.
+For videos, the audio track is extracted locally in the browser as a mono 16 kHz WAV file before transcription. Videos can be up to 250 MB; supported containers depend on the codecs available in the browser. Audio files retain their 25 MB limit.
+
+Local modes never upload the selected media file. Their initial model or language-pack download still requires an internet connection. External mode uploads only the locally extracted audio track, not the video itself.
 
 ## Install on Android
 
-Open FckVoiceMsg in Chrome and choose **Install app**. After installation, share a compatible WhatsApp voice message directly to FckVoiceMsg from the Android share menu. FckVoiceMsg starts the transcription automatically.
+Open FckVoiceMsg in Chrome and choose **Install app**. After installation, share a compatible WhatsApp voice message or video directly to FckVoiceMsg from the Android share menu. FckVoiceMsg starts the transcription automatically.
 
 ## Install on iPhone
 
-Open FckVoiceMsg in Safari, tap **Share**, and select **Add to Home Screen**. To transcribe a WhatsApp voice message, save it to **Files**, open FckVoiceMsg, and choose the saved audio file.
+Open FckVoiceMsg in Safari, tap **Share**, and select **Add to Home Screen**. To transcribe a WhatsApp voice message or video, save it to **Files**, open FckVoiceMsg, and choose the saved media file.
