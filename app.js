@@ -36,6 +36,13 @@ const WHISPER_MODES = Object.freeze({
 });
 const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), 'webspeech'];
 const MODE_STORAGE_KEY = 'fckvoicemsg.transcriptionMode';
+const PRIVACY_STORAGE_KEY = 'fckvoicemsg.privacyAcceptance';
+const PRIVACY_VERSION = '2.0';
+const PROVIDER_CONSENT_VERSION = '1.0';
+const PROVIDER_CONSENT_KEYS = Object.freeze({
+  wit: 'fckvoicemsg.consent.wit',
+  google: 'fckvoicemsg.consent.google'
+});
 let transformersModulePromise;
 let whisperPipelinePromise;
 let whisperPipelineModel = '';
@@ -168,6 +175,52 @@ Object.assign(translations.de, {
   audioChunkFailed: 'Paket {current} von {total} ist fehlgeschlagen'
 });
 
+Object.assign(translations.en, {
+  privacyPolicyLink: 'Privacy Policy', termsLink: 'Terms of Use', privacySettingsLink: 'Privacy settings',
+  privacyEyebrow: 'Before you start', privacyTitle: 'Privacy at a glance', privacyLanguageAria: 'Privacy banner language',
+  privacyIntro: 'Local transcription stays on your device. External services are used only after a separate consent.',
+  privacyLocalTitle: 'Local transcription', privacyLocalText: 'Whisper and the on-device Web Speech API process media locally. Required model and software downloads contact their providers.',
+  privacyWitTitle: 'Wit.ai (Meta)', privacyWitText: 'Wit.ai remains the default mode, but no audio is uploaded until you have explicitly consented. You can withdraw that consent in the privacy settings.',
+  privacyGoogleTitle: 'TL;DR \u2013 Google Search AI Mode', privacyGoogleText: 'The TL;DR button transfers the complete transcript to Google Search only after separate consent. The query may be stored in your browser and Google account.',
+  privacyNotice: 'Only process content that you are legally authorized to process and share. Obtain necessary permissions. Do not send sensitive, confidential or unlawfully recorded content to external services. Automatically generated results may contain errors.',
+  privacyLegalNotice: 'Legal notice', privacyAcknowledge: 'Understood', privacyStored: 'Only your acknowledgement of this notice is stored locally. This is not consent to an external transfer.',
+  consentEyebrow: 'External processing', consentDataLabel: 'Data', consentPurposeLabel: 'Purpose', consentTransferLabel: 'Recipients & transfer', consentStorageLabel: 'Storage',
+  consentWithdrawal: 'This consent applies until you withdraw it in Privacy settings. Withdrawal does not undo processing that has already occurred.', providerPolicy: 'Provider privacy policy', consentDecline: 'Decline',
+  witConsentTitle: 'Consent to Wit.ai transcription', witConsentIntro: 'Wit.ai is the selected default mode. Audio is sent only after this explicit consent.',
+  witConsentData: 'The selected audio or the locally extracted audio track, language and technical connection data.', witConsentPurpose: 'Speech-to-text transcription requested by you.',
+  witConsentTransfer: 'Wit.ai / Meta. Processing may take place outside the EEA under the safeguards described by Meta.', witConsentStorage: 'Meta determines provider-side retention under its policies. FckVoiceMsg does not retain the uploaded audio on its own server.',
+  witConsentAuthority: 'I explicitly consent to the transfer and confirm that I am legally authorized to process and transmit this recording and any third-party data it contains.', witConsentAccept: 'Consent & send audio',
+  googleConsentTitle: 'Consent to Google Search AI Mode', googleConsentIntro: 'The TL;DR action opens Google Search AI Mode with your complete transcript as the search query.',
+  googleConsentData: 'The complete transcript, the summarization instruction and technical connection data.', googleConsentPurpose: 'AI-assisted summarization through Google Search AI Mode.',
+  googleConsentTransfer: 'Google. Processing may take place outside the EEA under the safeguards described by Google.', googleConsentStorage: 'The query may appear in browser history and, depending on your settings, in Google account activity.',
+  googleConsentAuthority: 'I explicitly consent to the transfer and confirm that I am legally authorized to transmit this transcript and any third-party data it contains.', googleConsentAccept: 'Consent & open Google',
+  closePrivacySettings: 'Close privacy settings', privacySettingsEyebrow: 'Your choices', privacySettingsTitle: 'Privacy settings', privacySettingsIntro: 'Review or withdraw consent for external services. Local transcription remains available without these consents.',
+  googleServiceName: 'Google Search AI Mode', revokeConsent: 'Withdraw consent', consentGranted: 'Consent granted', consentNotGranted: 'No consent', consentRevoked: 'Consent withdrawn', showPrivacyOverview: 'Show first-use privacy overview again'
+});
+
+Object.assign(translations.de, {
+  privacyPolicyLink: 'Datenschutzerkl\u00e4rung', termsLink: 'Nutzungsbedingungen', privacySettingsLink: 'Datenschutzeinstellungen',
+  privacyEyebrow: 'Bevor es losgeht', privacyTitle: 'Datenschutz auf einen Blick', privacyLanguageAria: 'Sprache des Datenschutzbanners',
+  privacyIntro: 'Lokale Transkription bleibt auf deinem Ger\u00e4t. Externe Dienste werden erst nach einer gesonderten Einwilligung verwendet.',
+  privacyLocalTitle: 'Lokale Transkription', privacyLocalText: 'Whisper und die ger\u00e4teinterne Web Speech API verarbeiten Medien lokal. Erforderliche Modell- und Software-Downloads kontaktieren deren Anbieter.',
+  privacyWitTitle: 'Wit.ai (Meta)', privacyWitText: 'Wit.ai bleibt der Standardmodus. Audio wird aber erst hochgeladen, nachdem du ausdr\u00fccklich eingewilligt hast. Die Einwilligung kannst du in den Datenschutzeinstellungen widerrufen.',
+  privacyGoogleTitle: 'TL;DR \u2013 Google Search AI-Modus', privacyGoogleText: 'Die TL;DR-Schaltfl\u00e4che \u00fcbertr\u00e4gt das vollst\u00e4ndige Transkript erst nach gesonderter Einwilligung an Google Search. Die Suchanfrage kann im Browser und Google-Konto gespeichert werden.',
+  privacyNotice: 'Verarbeite und teile nur Inhalte, zu deren Verarbeitung du rechtlich befugt bist. Hole erforderliche Einwilligungen ein. Sende keine sensiblen, vertraulichen oder rechtswidrig aufgenommenen Inhalte an externe Dienste. Automatisch erzeugte Ergebnisse k\u00f6nnen Fehler enthalten.',
+  privacyLegalNotice: 'Impressum', privacyAcknowledge: 'Verstanden', privacyStored: 'Gespeichert wird nur, dass du diesen Hinweis gesehen hast. Dies ist keine Einwilligung in eine externe \u00dcbertragung.',
+  consentEyebrow: 'Externe Verarbeitung', consentDataLabel: 'Daten', consentPurposeLabel: 'Zweck', consentTransferLabel: 'Empf\u00e4nger & Transfer', consentStorageLabel: 'Speicherung',
+  consentWithdrawal: 'Diese Einwilligung gilt bis zum Widerruf in den Datenschutzeinstellungen. Der Widerruf macht bereits erfolgte Verarbeitungen nicht r\u00fcckg\u00e4ngig.', providerPolicy: 'Datenschutz des Anbieters', consentDecline: 'Ablehnen',
+  witConsentTitle: 'Einwilligung zur Wit.ai-Transkription', witConsentIntro: 'Wit.ai ist als Standardmodus ausgew\u00e4hlt. Audio wird erst nach dieser ausdr\u00fccklichen Einwilligung gesendet.',
+  witConsentData: 'Das ausgew\u00e4hlte Audio oder die lokal extrahierte Audiospur, Sprache und technische Verbindungsdaten.', witConsentPurpose: 'Von dir angeforderte Umwandlung von Sprache in Text.',
+  witConsentTransfer: 'Wit.ai / Meta. Eine Verarbeitung au\u00dferhalb des EWR kann unter den von Meta beschriebenen Garantien stattfinden.', witConsentStorage: 'Meta bestimmt die anbieterseitige Speicherdauer nach seinen Richtlinien. FckVoiceMsg speichert das hochgeladene Audio nicht auf einem eigenen Server.',
+  witConsentAuthority: 'Ich willige ausdr\u00fccklich in die \u00dcbertragung ein und best\u00e4tige, dass ich diese Aufnahme und darin enthaltene Daten Dritter rechtm\u00e4\u00dfig verarbeiten und \u00fcbermitteln darf.', witConsentAccept: 'Einwilligen & Audio senden',
+  googleConsentTitle: 'Einwilligung in Google Search AI-Modus', googleConsentIntro: 'Die TL;DR-Funktion \u00f6ffnet Google Search AI-Modus mit dem vollst\u00e4ndigen Transkript als Suchanfrage.',
+  googleConsentData: 'Das vollst\u00e4ndige Transkript, die Anweisung zur Zusammenfassung und technische Verbindungsdaten.', googleConsentPurpose: 'KI-gest\u00fctzte Zusammenfassung durch Google Search AI-Modus.',
+  googleConsentTransfer: 'Google. Eine Verarbeitung au\u00dferhalb des EWR kann unter den von Google beschriebenen Garantien stattfinden.', googleConsentStorage: 'Die Suchanfrage kann im Browserverlauf und abh\u00e4ngig von deinen Einstellungen in der Google-Kontoaktivit\u00e4t erscheinen.',
+  googleConsentAuthority: 'Ich willige ausdr\u00fccklich in die \u00dcbertragung ein und best\u00e4tige, dass ich dieses Transkript und darin enthaltene Daten Dritter rechtm\u00e4\u00dfig \u00fcbermitteln darf.', googleConsentAccept: 'Einwilligen & Google \u00f6ffnen',
+  closePrivacySettings: 'Datenschutzeinstellungen schlie\u00dfen', privacySettingsEyebrow: 'Deine Entscheidungen', privacySettingsTitle: 'Datenschutzeinstellungen', privacySettingsIntro: 'Pr\u00fcfe oder widerrufe Einwilligungen f\u00fcr externe Dienste. Lokale Transkription bleibt ohne diese Einwilligungen verf\u00fcgbar.',
+  googleServiceName: 'Google Search AI-Modus', revokeConsent: 'Einwilligung widerrufen', consentGranted: 'Einwilligung erteilt', consentNotGranted: 'Keine Einwilligung', consentRevoked: 'Einwilligung widerrufen', showPrivacyOverview: 'Datenschutz-Kurzhinweis erneut anzeigen'
+});
+
 const state = {
   file: null, objectUrl: null, isVideo: false, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
@@ -191,8 +244,15 @@ const elements = {
     'whisper-large': $('#whisperLargeModeOption'),
     webspeech: $('#webSpeechModeOption')
   },
-  toast: $('#toast')
+  toast: $('#toast'), privacyBanner: $('#privacyBanner'), acceptPrivacy: $('#acceptPrivacy'), privacyLanguageSelect: $('#privacyLanguageSelect'),
+  providerConsentDialog: $('#providerConsentDialog'), providerAuthority: $('#providerAuthority'), grantProviderConsent: $('#grantProviderConsent'),
+  privacySettingsDialog: $('#privacySettingsDialog'), witConsentStatus: $('#witConsentStatus'), googleConsentStatus: $('#googleConsentStatus'),
+  revokeWitConsent: $('#revokeWitConsent'), revokeGoogleConsent: $('#revokeGoogleConsent')
 };
+
+let resolvePrivacyNotice;
+let privacyNoticeReady = Promise.resolve(true);
+let pendingProviderConsent = null;
 
 function t(key, params = {}) {
   const template = translations[state.language]?.[key] || translations.en[key] || key;
@@ -204,6 +264,120 @@ function showToast(message) {
   elements.toast.classList.add('show');
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => elements.toast.classList.remove('show'), 2400);
+}
+
+function privacyWasAccepted() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRIVACY_STORAGE_KEY) || 'null');
+    return saved?.accepted === true && saved.version === PRIVACY_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+function showPrivacyBanner() {
+  for (const element of [document.querySelector('header'), document.querySelector('main'), document.querySelector('footer')]) element.inert = true;
+  elements.privacyBanner.classList.remove('hidden');
+  requestAnimationFrame(() => elements.acceptPrivacy.focus());
+}
+
+function acceptPrivacy() {
+  try {
+    localStorage.setItem(PRIVACY_STORAGE_KEY, JSON.stringify({ accepted: true, version: PRIVACY_VERSION, timestamp: new Date().toISOString() }));
+  } catch { /* The banner is still dismissed when storage is unavailable. */ }
+  elements.privacyBanner.classList.add('hidden');
+  for (const element of [document.querySelector('header'), document.querySelector('main'), document.querySelector('footer')]) element.inert = false;
+  resolvePrivacyNotice?.(true);
+  resolvePrivacyNotice = null;
+}
+
+function initializePrivacyBanner() {
+  if (privacyWasAccepted()) return;
+  privacyNoticeReady = new Promise((resolve) => { resolvePrivacyNotice = resolve; });
+  showPrivacyBanner();
+}
+
+function providerConsentGranted(provider) {
+  const key = PROVIDER_CONSENT_KEYS[provider];
+  if (!key) return false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    return saved?.granted === true && saved.version === PROVIDER_CONSENT_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+function storeProviderConsent(provider) {
+  const key = PROVIDER_CONSENT_KEYS[provider];
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify({ granted: true, version: PROVIDER_CONSENT_VERSION, timestamp: new Date().toISOString() }));
+  } catch { /* Consent remains valid for the current action only when storage is unavailable. */ }
+}
+
+function providerConsentContent(provider) {
+  const prefix = provider === 'wit' ? 'wit' : 'google';
+  return {
+    title: t(`${prefix}ConsentTitle`), intro: t(`${prefix}ConsentIntro`), data: t(`${prefix}ConsentData`),
+    purpose: t(`${prefix}ConsentPurpose`), transfer: t(`${prefix}ConsentTransfer`), storage: t(`${prefix}ConsentStorage`),
+    authority: t(`${prefix}ConsentAuthority`), accept: t(`${prefix}ConsentAccept`),
+    policy: provider === 'wit' ? 'https://www.facebook.com/privacy/policy/' : 'https://policies.google.com/privacy'
+  };
+}
+
+function renderPendingProviderConsent() {
+  if (!pendingProviderConsent) return;
+  const content = providerConsentContent(pendingProviderConsent.provider);
+  $('#providerConsentTitle').textContent = content.title;
+  $('#providerConsentIntro').textContent = content.intro;
+  $('#providerConsentData').textContent = content.data;
+  $('#providerConsentPurpose').textContent = content.purpose;
+  $('#providerConsentTransfer').textContent = content.transfer;
+  $('#providerConsentStorage').textContent = content.storage;
+  $('#providerAuthorityText').textContent = content.authority;
+  $('#providerPolicyLink').href = content.policy;
+  elements.grantProviderConsent.textContent = content.accept;
+}
+
+function finishProviderConsent(granted) {
+  const pending = pendingProviderConsent;
+  if (!pending) return;
+  if (granted) storeProviderConsent(pending.provider);
+  pendingProviderConsent = null;
+  if (elements.providerConsentDialog.open) elements.providerConsentDialog.close();
+  pending.resolve(granted);
+  updatePrivacySettings();
+}
+
+async function requestProviderConsent(provider) {
+  await privacyNoticeReady;
+  if (providerConsentGranted(provider)) return true;
+  if (pendingProviderConsent || !PROVIDER_CONSENT_KEYS[provider]) return false;
+  elements.providerAuthority.checked = false;
+  elements.grantProviderConsent.disabled = true;
+  return new Promise((resolve) => {
+    pendingProviderConsent = { provider, resolve };
+    renderPendingProviderConsent();
+    elements.providerConsentDialog.showModal();
+  });
+}
+
+function revokeProviderConsent(provider) {
+  const key = PROVIDER_CONSENT_KEYS[provider];
+  if (!key) return;
+  try { localStorage.removeItem(key); } catch { /* storage may be disabled */ }
+  updatePrivacySettings();
+  showToast(t('consentRevoked'));
+}
+
+function updatePrivacySettings() {
+  const witGranted = providerConsentGranted('wit');
+  const googleGranted = providerConsentGranted('google');
+  elements.witConsentStatus.textContent = t(witGranted ? 'consentGranted' : 'consentNotGranted');
+  elements.googleConsentStatus.textContent = t(googleGranted ? 'consentGranted' : 'consentNotGranted');
+  elements.revokeWitConsent.disabled = !witGranted;
+  elements.revokeGoogleConsent.disabled = !googleGranted;
 }
 
 function showProgress(key, value = null, params = {}) {
@@ -442,6 +616,9 @@ function applyTranslations() {
   document.querySelectorAll('[data-i18n]').forEach((element) => { element.textContent = t(element.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => { element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel)); });
   elements.languageSelect.value = state.language;
+  elements.privacyLanguageSelect.value = state.language;
+  renderPendingProviderConsent();
+  updatePrivacySettings();
   if (state.status.raw) elements.statusText.textContent = state.status.raw;
   else elements.statusText.textContent = t(state.status.key, state.status.params);
   if (state.progress.active) showProgress(state.progress.key, state.progress.value, state.progress.params);
@@ -604,7 +781,8 @@ function extractText(payloads) {
   return latest ? latest.text.trim() : '';
 }
 
-function summarize(text) {
+async function summarize(text) {
+  if (!(await requestProviderConsent('google'))) return;
   const prompt = `Fasse folgenden Text kurz auf Deutsch zusammen (TL;DR):\n\n${text}`;
   const url = `https://www.google.com/search?udm=50&q=${encodeURIComponent(prompt)}`;
 
@@ -1001,6 +1179,10 @@ async function transcribeWithWebSpeech(file) {
 async function transcribe() {
   if (!state.file || state.busy) return;
   if (!modeIsReady()) { setStatus(state.mode === 'external' ? 'configMissing' : 'localUnsupported', 'error'); return; }
+  if (state.mode === 'external' && !(await requestProviderConsent('wit'))) {
+    setStatus('ready', 'active');
+    return;
+  }
   state.busy = true;
   elements.languageSelect.disabled = true;
   elements.transcriptionMode.disabled = true;
@@ -1096,6 +1278,11 @@ elements.languageSelect.addEventListener('change', async () => {
   await checkModeAvailability();
   if (state.mode === 'webspeech') await setTranscriptionMode('webspeech');
 });
+elements.privacyLanguageSelect.addEventListener('change', async () => {
+  setLanguage(elements.privacyLanguageSelect.value);
+  await checkModeAvailability();
+  if (state.mode === 'webspeech') await setTranscriptionMode('webspeech');
+});
 elements.transcriptionMode.addEventListener('change', () => setTranscriptionMode(elements.transcriptionMode.value));
 elements.installLanguagePack.addEventListener('click', installWebSpeechLanguagePack);
 const brandHome = $('#brandHome');
@@ -1148,9 +1335,22 @@ elements.installButton.addEventListener('click', async () => {
 });
 $('#iosHelpButton').addEventListener('click', () => $('#iosDialog').showModal());
 $('#closeIosDialog').addEventListener('click', () => $('#iosDialog').close());
+$('#acceptPrivacy').addEventListener('click', acceptPrivacy);
+elements.providerAuthority.addEventListener('change', () => { elements.grantProviderConsent.disabled = !elements.providerAuthority.checked; });
+elements.grantProviderConsent.addEventListener('click', () => finishProviderConsent(true));
+$('#declineProviderConsent').addEventListener('click', () => finishProviderConsent(false));
+$('#closeProviderConsent').addEventListener('click', () => finishProviderConsent(false));
+elements.providerConsentDialog.addEventListener('cancel', (event) => { event.preventDefault(); finishProviderConsent(false); });
+$('#openPrivacySettings').addEventListener('click', () => { updatePrivacySettings(); elements.privacySettingsDialog.showModal(); });
+$('#closePrivacySettings').addEventListener('click', () => elements.privacySettingsDialog.close());
+elements.privacySettingsDialog.addEventListener('cancel', (event) => { event.preventDefault(); elements.privacySettingsDialog.close(); });
+elements.revokeWitConsent.addEventListener('click', () => revokeProviderConsent('wit'));
+elements.revokeGoogleConsent.addEventListener('click', () => revokeProviderConsent('google'));
+$('#showPrivacyOverview').addEventListener('click', () => { elements.privacySettingsDialog.close(); showPrivacyBanner(); });
 
 async function initialize() {
   setLanguage(initialLanguage(), false);
+  initializePrivacyBanner();
   registerServiceWorker();
 
   await loadWitApps();

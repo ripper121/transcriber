@@ -10,14 +10,14 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 2. Choose **Deutsch** or **English**. FckVoiceMsg initially follows your browser language and remembers your selection.
 3. Tap the upload area and choose a WhatsApp voice message, video, or audio file.
 4. Choose a transcription mode. **External · Wit.ai** is selected by default.
-5. Tap **Transcribe message**.
+5. Tap **Transcribe message**. Before the first Wit.ai upload, confirm the separate external-processing consent.
 6. Read, copy, or share the transcript.
 
 FckVoiceMsg remembers the selected transcription mode for the next visit.
 
 ## Transcription modes
 
-- **External · Wit.ai** sends the selected audio to Wit.ai.
+- **External · Wit.ai** remains the default mode, but sends the selected audio only after explicit consent. Consent can be withdrawn in **Privacy settings**.
 - Recordings longer than Wit.ai's per-request limit are split locally at quiet points and uploaded sequentially in smaller packages.
 - **Local · Whisper Small (559 MB)** offers higher accuracy on devices with enough memory and GPU performance.
 - **Local · Whisper Medium (680 MB)** uses Q4 weights for stronger recognition while remaining practical in a browser.
@@ -28,6 +28,8 @@ FckVoiceMsg remembers the selected transcription mode for the next visit.
 For videos, the audio track is extracted locally in the browser as a mono 16 kHz WAV file before transcription. Videos can be up to 250 MB; supported containers depend on the codecs available in the browser. Audio files retain their 25 MB limit.
 
 Local modes never upload the selected media file. Their initial model or language-pack download still requires an internet connection. External mode uploads only the locally extracted audio track, not the video itself.
+
+The optional **TL;DR** action opens Google Search AI Mode with the transcript as a search query only after a separate consent. The full bilingual [Privacy Policy](privacy.html) and [Terms of Use](terms.html) are linked from the app footer.
 
 ## Install on Android
 
