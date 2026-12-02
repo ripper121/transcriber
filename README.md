@@ -13,15 +13,15 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 5. Tap **Transcribe message**.
 6. Read, copy, or share the transcript.
 
-FckVoiceMsg remembers the selected transcription mode and Whisper model for the next visit.
+FckVoiceMsg remembers the selected transcription mode for the next visit.
 
 ## Transcription modes
 
 - **External · Wit.ai** sends the selected audio to Wit.ai.
 - Recordings longer than Wit.ai's per-request limit are split locally at quiet points and uploaded sequentially in smaller packages.
-- **Local · Whisper Tiny (114 MB)** is the fastest local model and works best on mobile devices.
-- **Local · Whisper Base (197 MB)** offers a better balance between speed and accuracy.
 - **Local · Whisper Small (559 MB)** offers higher accuracy on devices with enough memory and GPU performance.
+- **Local · Whisper Medium (680 MB)** uses Q4 weights for stronger recognition while remaining practical in a browser.
+- **Local · Whisper Large v3 Turbo (760 MB)** provides the highest local accuracy with a browser-oriented, Q4-quantized Large model.
 - All Whisper models use Transformers.js and WebGPU. The selected model is downloaded on first use, cached by the browser, and reused offline.
 - **Local · Web Speech API** uses the browser's on-device speech recognition and language pack. This experimental option is only enabled when the required browser APIs are available.
 

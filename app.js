@@ -17,9 +17,18 @@ const WIT_CHUNK_SECONDS = 270;
 const WIT_SPLIT_SEARCH_SECONDS = 20;
 const WIT_SAMPLE_RATE = 16000;
 const WHISPER_MODES = Object.freeze({
-  'whisper-tiny': { model: 'onnx-community/whisper-tiny', labelKey: 'whisperTinyMode', estimatedBytes: 114 * 1024 * 1024 },
-  'whisper-base': { model: 'onnx-community/whisper-base', labelKey: 'whisperBaseMode', estimatedBytes: 197 * 1024 * 1024 },
-  'whisper-small': { model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode', estimatedBytes: 559 * 1024 * 1024 }
+  'whisper-small': {
+    model: 'onnx-community/whisper-small', labelKey: 'whisperSmallMode', estimatedBytes: 559 * 1024 * 1024,
+    dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }
+  },
+  'whisper-medium': {
+    model: 'onnx-community/whisper-medium-ONNX', labelKey: 'whisperMediumMode', estimatedBytes: 680000000,
+    dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }
+  },
+  'whisper-large': {
+    model: 'onnx-community/whisper-large-v3-turbo', labelKey: 'whisperLargeMode', estimatedBytes: 760000000,
+    dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }
+  }
 });
 const MODE_ORDER = ['external', ...Object.keys(WHISPER_MODES), 'webspeech'];
 const MODE_STORAGE_KEY = 'fckvoicemsg.transcriptionMode';
@@ -106,7 +115,7 @@ Object.assign(translations.de, {
 });
 
 Object.assign(translations.en, {
-  modeLabel: 'Transcription mode', externalMode: 'External · Wit.ai', whisperTinyMode: 'Local · Whisper Tiny (114 MB)', whisperBaseMode: 'Local · Whisper Base (197 MB)', whisperSmallMode: 'Local · Whisper Small (559 MB)', webSpeechMode: 'Local · Web Speech API',
+  modeLabel: 'Transcription mode', externalMode: 'External · Wit.ai', whisperSmallMode: 'Local · Whisper Small (559 MB)', whisperMediumMode: 'Local · Whisper Medium (680 MB)', whisperLargeMode: 'Local · Whisper Large v3 Turbo (760 MB)', webSpeechMode: 'Local · Web Speech API',
   externalModeHint: 'Audio is sent to the transcription service.', transformersModeHint: 'Whisper runs on this device. The model is downloaded once and cached offline.', webSpeechModeHint: 'The browser recognizes the audio locally with its installed language pack.',
   localPreparing: 'Checking local speech recognition…', localDownloading: 'Downloading the browser language pack once…',
   localReady: 'Local transcription is ready', localUnsupported: 'Local transcription is not supported by this browser',
@@ -122,7 +131,7 @@ Object.assign(translations.en, {
 });
 
 Object.assign(translations.de, {
-  modeLabel: 'Transkriptionsmodus', externalMode: 'Extern · Wit.ai', whisperTinyMode: 'Lokal · Whisper Tiny (114 MB)', whisperBaseMode: 'Lokal · Whisper Base (197 MB)', whisperSmallMode: 'Lokal · Whisper Small (559 MB)', webSpeechMode: 'Lokal · Web Speech API',
+  modeLabel: 'Transkriptionsmodus', externalMode: 'Extern · Wit.ai', whisperSmallMode: 'Lokal · Whisper Small (559 MB)', whisperMediumMode: 'Lokal · Whisper Medium (680 MB)', whisperLargeMode: 'Lokal · Whisper Large v3 Turbo (760 MB)', webSpeechMode: 'Lokal · Web Speech API',
   externalModeHint: 'Audio wird an den Transkriptionsdienst gesendet.', transformersModeHint: 'Whisper läuft auf diesem Gerät. Das Modell wird einmalig geladen und offline gespeichert.', webSpeechModeHint: 'Der Browser erkennt das Audio lokal mit seinem installierten Sprachpaket.',
   localPreparing: 'Lokale Spracherkennung wird geprüft…', localDownloading: 'Browser-Sprachpaket wird einmalig geladen…',
   localReady: 'Lokale Transkription ist bereit', localUnsupported: 'Lokale Transkription wird von diesem Browser nicht unterstützt',
@@ -159,7 +168,7 @@ const state = {
   file: null, objectUrl: null, installPrompt: null, installed: false, busy: false,
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
   webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
-  modeAvailability: { external: null, 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null },
+  modeAvailability: { external: null, 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, webspeech: null },
   status: { key: 'chooseFile', params: {}, type: '' }, progress: { active: false, key: '', params: {}, value: null }
 };
 
@@ -173,9 +182,9 @@ const elements = {
   progressTrack: $('#progressTrack'), progressBar: $('#progressBar'),
   modeOptions: {
     external: $('#externalModeOption'),
-    'whisper-tiny': $('#whisperTinyModeOption'),
-    'whisper-base': $('#whisperBaseModeOption'),
     'whisper-small': $('#whisperSmallModeOption'),
+    'whisper-medium': $('#whisperMediumModeOption'),
+    'whisper-large': $('#whisperLargeModeOption'),
     webspeech: $('#webSpeechModeOption')
   },
   toast: $('#toast')
@@ -352,7 +361,7 @@ async function checkModeAvailability() {
   const language = state.language;
   state.webSpeechAvailability = supportsWebSpeechTranscription ? 'checking' : 'unsupported';
   state.webSpeechError = '';
-  state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-tiny': null, 'whisper-base': null, 'whisper-small': null, webspeech: null };
+  state.modeAvailability = { external: Boolean(state.clientToken), 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, webspeech: null };
   updateModeAvailabilityUi();
 
   const webGpuCheck = navigator.gpu
@@ -666,8 +675,9 @@ async function setTranscriptionMode(mode) {
 
 async function getWhisperPipeline() {
   if (!navigator.gpu || !state.webGpuReady) throw new Error(t('webGpuUnavailable'));
-  const model = WHISPER_MODES[state.mode]?.model;
-  if (!model) throw new Error(t('localUnsupported'));
+  const modelConfig = WHISPER_MODES[state.mode];
+  if (!modelConfig) throw new Error(t('localUnsupported'));
+  const { model } = modelConfig;
   showProgress('preparingModel');
   if (!transformersModulePromise) transformersModulePromise = import(TRANSFORMERS_MODULE_URL);
   const transformers = await transformersModulePromise;
@@ -683,7 +693,7 @@ async function getWhisperPipeline() {
     whisperDownloadState = { model, files: new Map(), displayedPercent: 0 };
     whisperPipelinePromise = transformers.pipeline('automatic-speech-recognition', model, {
       device: 'webgpu',
-      dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+      dtype: modelConfig.dtype,
       progress_callback: whisperDownloadProgress
     }).catch((error) => {
       whisperPipelinePromise = null;
