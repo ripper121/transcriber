@@ -81,7 +81,7 @@ const translations = {
     iosLimitation: 'Safari currently cannot register an installed PWA as a file share target. Fully automatic handoff requires a native share extension or an upload backend.',
     ready: 'Ready to transcribe', loadingConfig: 'Preparing transcription…', unsupportedFile: 'Please choose a supported audio or video file', audioTooLarge: 'This audio file is larger than 25 MB', videoTooLarge: 'This video is larger than 250 MB',
     whatsappFile: 'WhatsApp voice message', configMissing: 'Transcription is currently unavailable', configUnavailable: 'Transcription is currently unavailable',
-    sending: 'Transcribing audio…', extractingVideoAudio: 'Extracting the audio track locally…', videoAudioExtractionFailed: 'The browser could not read this video’s audio track', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', failed: 'Transcription failed',
+    sending: 'Transcribing audio…', extractingVideoAudio: 'Extracting the audio track locally…', videoAudioExtractionFailed: 'The browser could not read this video’s audio track', noSpeech: 'No speech was recognized in this recording', complete: 'Transcription complete', completeWithDuration: 'Transcription complete in {duration}', failed: 'Transcription failed',
     browserBlocked: 'The transcription service could not be reached. Check your connection and try again.', sharedNotFound: 'Shared media was not found', sharedReceived: 'Media received from WhatsApp',
     copied: 'Transcript copied', shareTitle: 'Voice message transcript', installed: 'Installed', installedToast: 'FckVoiceMsg installed', installedInfoSummary: 'Installation & usage guide', browserInstall: 'Use your browser menu and choose “Install app”',
     iosInstalledTitle: 'FckVoiceMsg is on your Home Screen.', iosAddTitle: 'Add FckVoiceMsg to your Home Screen.', iosInstallDescription: 'Install from Safari, then use Files or the optional Shortcut recipe for WhatsApp audio.',
@@ -105,7 +105,7 @@ const translations = {
     iosLimitation: 'Safari kann eine installierte PWA derzeit nicht als Ziel für Dateien im Teilen-Menü registrieren. Eine vollautomatische Übergabe benötigt eine native Share-Erweiterung oder ein Upload-Backend.',
     ready: 'Bereit zum Transkribieren', loadingConfig: 'Transkription wird vorbereitet…', unsupportedFile: 'Bitte wähle eine unterstützte Audio- oder Videodatei aus', audioTooLarge: 'Die Audiodatei ist größer als 25 MB', videoTooLarge: 'Das Video ist größer als 250 MB',
     whatsappFile: 'WhatsApp-Sprachnachricht', configMissing: 'Die Transkription ist derzeit nicht verfügbar', configUnavailable: 'Die Transkription ist derzeit nicht verfügbar',
-    sending: 'Audio wird transkribiert…', extractingVideoAudio: 'Audiospur wird lokal aus dem Video extrahiert…', videoAudioExtractionFailed: 'Der Browser konnte die Audiospur dieses Videos nicht lesen', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', failed: 'Transkription fehlgeschlagen',
+    sending: 'Audio wird transkribiert…', extractingVideoAudio: 'Audiospur wird lokal aus dem Video extrahiert…', videoAudioExtractionFailed: 'Der Browser konnte die Audiospur dieses Videos nicht lesen', noSpeech: 'In dieser Aufnahme wurde keine Sprache erkannt', complete: 'Transkription abgeschlossen', completeWithDuration: 'Transkription in {duration} abgeschlossen', failed: 'Transkription fehlgeschlagen',
     browserBlocked: 'Der Transkriptionsdienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.', sharedNotFound: 'Die geteilte Mediendatei wurde nicht gefunden', sharedReceived: 'Mediendatei von WhatsApp empfangen',
     copied: 'Transkript kopiert', shareTitle: 'Transkript der Sprachnachricht', installed: 'Installiert', installedToast: 'FckVoiceMsg wurde installiert', installedInfoSummary: 'Installation & Anleitung', browserInstall: 'Öffne das Browsermenü und wähle „App installieren“',
     iosInstalledTitle: 'FckVoiceMsg ist auf deinem Home-Bildschirm.', iosAddTitle: 'FckVoiceMsg zum Home-Bildschirm hinzufügen.', iosInstallDescription: 'Installiere FckVoiceMsg über Safari und verwende anschließend Dateien oder den optionalen Kurzbefehl für WhatsApp-Audio.',
@@ -148,7 +148,7 @@ Object.assign(translations.en, {
   whisperLoading: 'Downloading or loading Whisper model…', whisperTranscribing: 'Whisper is transcribing locally…', whisperCompatibilityRetry: 'Retrying Whisper with the compatibility runtime…',
   parakeetLoading: 'Downloading or loading Parakeet Ultra…', parakeetTranscribing: 'Parakeet Ultra is transcribing locally…',
   webSpeechTranscribing: 'The Web Speech API is transcribing locally…', webGpuUnavailable: 'WebGPU is not supported by this browser',
-  unavailableSuffix: 'not available', checkingSuffix: 'checking…', noModeAvailable: 'No transcription mode is available in this browser',
+  unavailableSuffix: 'not available', checkingSuffix: 'checking…', installedSuffix: 'installed', noModeAvailable: 'No transcription mode is available in this browser',
   languagePackChecking: '{language} language pack ({code}): checking…', languagePackAvailable: '{language} language pack ({code}): installed',
   languagePackDownloadable: '{language} language pack ({code}): available to download', languagePackDownloading: '{language} language pack ({code}): downloading…',
   languagePackUnavailable: '{language} language pack ({code}): not offered by this browser', languagePackApiUnavailable: 'Installable Web Speech language packs are not supported by this browser',
@@ -165,7 +165,7 @@ Object.assign(translations.de, {
   whisperLoading: 'Whisper-Modell wird geladen oder heruntergeladen…', whisperTranscribing: 'Whisper transkribiert lokal…', whisperCompatibilityRetry: 'Whisper wird mit der Kompatibilitätsversion erneut versucht…',
   parakeetLoading: 'Parakeet Ultra wird geladen oder heruntergeladen…', parakeetTranscribing: 'Parakeet Ultra transkribiert lokal…',
   webSpeechTranscribing: 'Die Web Speech API transkribiert lokal…', webGpuUnavailable: 'WebGPU wird von diesem Browser nicht unterstützt',
-  unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar',
+  unavailableSuffix: 'nicht verfügbar', checkingSuffix: 'wird geprüft…', installedSuffix: 'installiert', noModeAvailable: 'In diesem Browser ist kein Transkriptionsmodus verfügbar',
   languagePackChecking: '{language}-Sprachpaket ({code}): wird geprüft…', languagePackAvailable: '{language}-Sprachpaket ({code}): installiert',
   languagePackDownloadable: '{language}-Sprachpaket ({code}): kann heruntergeladen werden', languagePackDownloading: '{language}-Sprachpaket ({code}): wird heruntergeladen…',
   languagePackUnavailable: '{language}-Sprachpaket ({code}): wird von diesem Browser nicht angeboten', languagePackApiUnavailable: 'Installierbare Web-Speech-Sprachpakete werden von diesem Browser nicht unterstützt',
@@ -242,6 +242,7 @@ const state = {
   clientToken: '', witApps: null, language: 'en', mode: initialTranscriptionMode(), webGpuReady: false, localReadyLanguages: new Set(),
   webSpeechAvailability: 'checking', webSpeechError: '', webSpeechInstalling: false,
   modeAvailability: { external: null, 'whisper-small': null, 'whisper-medium': null, 'whisper-large': null, [PARAKEET_MODE]: null, webspeech: null },
+  modeInstalled: { 'whisper-small': false, 'whisper-medium': false, 'whisper-large': false, [PARAKEET_MODE]: false, webspeech: false },
   status: { key: 'chooseFile', params: {}, type: '' }, progress: { active: false, key: '', params: {}, value: null }
 };
 
@@ -508,6 +509,17 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 ** index)).toFixed(index ? 1 : 0)} ${units[index]}`;
 }
 
+function formatTranscriptionDuration(milliseconds) {
+  const seconds = Math.max(0, milliseconds / 1000);
+  if (seconds < 60) {
+    return `${new Intl.NumberFormat(state.language, { maximumFractionDigits: 1 }).format(seconds)} s`;
+  }
+  const roundedSeconds = Math.round(seconds);
+  const minutes = Math.floor(roundedSeconds / 60);
+  const remainingSeconds = roundedSeconds % 60;
+  return `${minutes} min ${String(remainingSeconds).padStart(2, '0')} s`;
+}
+
 function updateFileDetails() {
   if (!state.file) return;
   elements.fileDetails.textContent = `${formatBytes(state.file.size)} · ${state.file.type || t(state.isVideo ? 'videoFile' : 'audioFile')}`;
@@ -534,7 +546,11 @@ function updateModeAvailabilityUi() {
   for (const [mode, option] of Object.entries(elements.modeOptions)) {
     const availability = state.modeAvailability[mode];
     option.disabled = mode === 'webspeech' ? false : availability !== true;
-    const suffix = availability === false ? ` — ${t('unavailableSuffix')}` : availability === null ? ` — ${t('checkingSuffix')}` : '';
+    const statuses = [];
+    if (state.modeInstalled[mode]) statuses.push(t('installedSuffix'));
+    if (availability === false) statuses.push(t('unavailableSuffix'));
+    else if (availability === null) statuses.push(t('checkingSuffix'));
+    const suffix = statuses.length ? ` — ${statuses.join(' · ')}` : '';
     option.textContent = `${t(labelKeys[mode])}${suffix}`;
   }
 }
@@ -581,6 +597,61 @@ function updateModeUi() {
   updateTranscribeAvailability();
 }
 
+function whisperModelFilenames(config) {
+  const suffix = (dtype) => dtype === 'fp32' ? '' : `_${dtype}`;
+  return [
+    `onnx/encoder_model${suffix(config.dtype.encoder_model)}.onnx`,
+    `onnx/decoder_model_merged${suffix(config.dtype.decoder_model_merged)}.onnx`
+  ];
+}
+
+async function checkInstalledWhisperModes() {
+  const installed = Object.fromEntries(Object.keys(WHISPER_MODES).map((mode) => [mode, false]));
+  if (!('caches' in window)) return installed;
+  try {
+    const cache = await caches.open('fckvoicemsg-whisper-cache');
+    const urls = (await cache.keys()).map((request) => decodeURI(request.url));
+    for (const [mode, config] of Object.entries(WHISPER_MODES)) {
+      const modelRoot = `/${config.model}/resolve/main/`;
+      installed[mode] = whisperModelFilenames(config).every((filename) => urls.some((url) => url.includes(`${modelRoot}${filename}`)));
+    }
+  } catch { /* cache access may be disabled */ }
+  return installed;
+}
+
+async function checkInstalledParakeetMode() {
+  if (!('indexedDB' in window) || typeof indexedDB.databases !== 'function') return false;
+  try {
+    const databases = await indexedDB.databases();
+    if (!databases.some((database) => database.name === 'parakeet-cache-db')) return false;
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('parakeet-cache-db');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      if (!db.objectStoreNames.contains('file-store')) return false;
+      const keys = await new Promise((resolve, reject) => {
+        const request = db.transaction('file-store', 'readonly').objectStore('file-store').getAllKeys();
+        request.onsuccess = () => resolve(request.result.map(String));
+        request.onerror = () => reject(request.error);
+      });
+      return ['encoder-model.int8.onnx', 'decoder_joint-model.int8.onnx', 'vocab.txt']
+        .every((filename) => keys.some((key) => key.includes(PARAKEET_CONFIG.model) && key.endsWith(filename)));
+    } finally {
+      db.close();
+    }
+  } catch { return false; }
+}
+
+async function checkInstalledLocalModes() {
+  const [whisperModes, parakeetInstalled] = await Promise.all([
+    checkInstalledWhisperModes(),
+    checkInstalledParakeetMode()
+  ]);
+  return { ...whisperModes, [PARAKEET_MODE]: parakeetInstalled };
+}
+
 async function checkModeAvailability() {
   const language = state.language;
   state.webSpeechAvailability = supportsWebSpeechTranscription ? 'checking' : 'unsupported';
@@ -595,7 +666,8 @@ async function checkModeAvailability() {
     ? LocalSpeechRecognition.available({ langs: [language === 'de' ? 'de-DE' : 'en-US'], processLocally: true })
       .catch((error) => ({ error }))
     : Promise.resolve('unsupported');
-  const [webGpuAvailable, webSpeechResult] = await Promise.all([webGpuCheck, webSpeechCheck]);
+  const installationCheck = checkInstalledLocalModes();
+  const [webGpuAvailable, webSpeechResult, installedModes] = await Promise.all([webGpuCheck, webSpeechCheck, installationCheck]);
   if (state.language !== language) return checkModeAvailability();
 
   const webSpeechAvailable = typeof webSpeechResult === 'string' && webSpeechResult !== 'unavailable' && webSpeechResult !== 'unsupported';
@@ -605,6 +677,7 @@ async function checkModeAvailability() {
   else state.localReadyLanguages.delete(language);
 
   state.webGpuReady = webGpuAvailable;
+  state.modeInstalled = { ...state.modeInstalled, ...installedModes, webspeech: state.webSpeechAvailability === 'available' };
   for (const mode of Object.keys(WHISPER_MODES)) state.modeAvailability[mode] = webGpuAvailable;
   state.modeAvailability[PARAKEET_MODE] = supportsParakeetTranscription;
   state.modeAvailability.webspeech = webSpeechAvailable;
@@ -857,6 +930,8 @@ async function ensureWebSpeechReady() {
   if (availability === 'unavailable') throw new Error(t('languagePackUnavailable', { language: webSpeechLanguage().name, code: webSpeechLanguage().code }));
   if (availability !== 'available') throw new Error(t('languagePackInstallFirst', { language: webSpeechLanguage().name }));
   state.localReadyLanguages.add(state.language);
+  state.modeInstalled.webspeech = true;
+  updateModeAvailabilityUi();
   setStatus('localReady', 'active');
 }
 
@@ -879,6 +954,7 @@ async function installWebSpeechLanguagePack() {
     if (availability !== 'available') throw new Error(`${t('languagePackInstallFailed')}: ${availability}`);
     state.localReadyLanguages.add(language);
     state.modeAvailability.webspeech = true;
+    state.modeInstalled.webspeech = true;
     setStatus('localReady', 'active');
   } catch (error) {
     if (state.language !== language) return;
@@ -985,7 +1061,13 @@ async function getWhisperPipeline() {
       throw error;
     });
   }
-  return whisperPipelinePromise;
+  const pipeline = await whisperPipelinePromise;
+  const installedMode = Object.entries(WHISPER_MODES).find(([, config]) => config.model === model)?.[0];
+  if (installedMode) {
+    state.modeInstalled[installedMode] = true;
+    updateModeAvailabilityUi();
+  }
+  return pipeline;
 }
 
 async function getParakeetModel() {
@@ -1006,7 +1088,10 @@ async function getParakeetModel() {
       throw error;
     });
   }
-  return parakeetModelPromise;
+  const model = await parakeetModelPromise;
+  state.modeInstalled[PARAKEET_MODE] = true;
+  updateModeAvailabilityUi();
+  return model;
 }
 
 function selectedAudioDuration() {
@@ -1182,15 +1267,22 @@ async function transcribeExternally(file, knownDuration = null) {
   const bodies = requiresChunkPreparation ? await createWitAudioChunks(file) : [file];
   const contentType = requiresChunkPreparation ? 'audio/wav' : getWitContentType(file);
   const transcripts = [];
+  let durationMs = 0;
   for (let index = 0; index < bodies.length; index += 1) {
     try {
-      transcripts.push(await uploadWitAudio(bodies[index], contentType, index, bodies.length));
+      const startedAt = performance.now();
+      const transcript = await uploadWitAudio(bodies[index], contentType, index, bodies.length);
+      durationMs += performance.now() - startedAt;
+      transcripts.push(transcript);
     } catch (error) {
       if (bodies.length === 1) throw error;
       throw new Error(`${t('audioChunkFailed', { current: index + 1, total: bodies.length })}: ${error.message}`);
     }
   }
-  return transcripts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  return {
+    text: transcripts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim(),
+    durationMs
+  };
 }
 
 async function transcribeWithWhisper(file) {
@@ -1203,10 +1295,19 @@ async function transcribeWithWhisper(file) {
     language: state.language === 'de' ? 'german' : 'english',
     task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
   });
+  let durationMs = 0;
+  const runMeasured = async (pipeline) => {
+    const startedAt = performance.now();
+    try {
+      return await run(pipeline);
+    } finally {
+      durationMs += performance.now() - startedAt;
+    }
+  };
   try {
     let result;
     try {
-      result = await run(whisper);
+      result = await runMeasured(whisper);
     } catch (error) {
       if (!isWhisperDeferredDispatchError(error) || transformersModuleUrl === TRANSFORMERS_FALLBACK_MODULE_URL) throw error;
       setStatus('whisperCompatibilityRetry', 'active');
@@ -1215,9 +1316,9 @@ async function transcribeWithWhisper(file) {
       whisper = await getWhisperPipeline();
       setStatus('whisperTranscribing', 'active');
       showProgress('localTranscriptionProgress');
-      result = await run(whisper);
+      result = await runMeasured(whisper);
     }
-    return result?.text?.trim() || '';
+    return { text: result?.text?.trim() || '', durationMs };
   } finally {
     if (file !== state.file) URL.revokeObjectURL(url);
   }
@@ -1258,8 +1359,12 @@ async function transcribeWithParakeet(file) {
   ]);
   setStatus('parakeetTranscribing', 'active');
   showProgress('localTranscriptionProgress');
+  const startedAt = performance.now();
   const result = await parakeet.transcribeLongAudio(pcm, 16000);
-  return result?.text?.trim() || '';
+  return {
+    text: result?.text?.trim() || '',
+    durationMs: performance.now() - startedAt
+  };
 }
 
 async function transcribeWithWebSpeech(file) {
@@ -1289,7 +1394,8 @@ async function transcribeWithWebSpeech(file) {
     recognition.continuous = true;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    return await new Promise((resolve, reject) => {
+    const startedAt = performance.now();
+    const text = await new Promise((resolve, reject) => {
       const results = new Map();
       let settled = false;
       const finish = (callback, value) => {
@@ -1315,6 +1421,7 @@ async function transcribeWithWebSpeech(file) {
         finish(reject, new Error(`${t('localUnsupported')}: ${error.message}`));
       }
     });
+    return { text, durationMs: performance.now() - startedAt };
   } finally {
     try { source?.stop(); } catch { /* source already ended */ }
     track?.stop();
@@ -1339,17 +1446,18 @@ async function transcribe() {
   setStatus(state.mode === 'external' ? 'sending' : WHISPER_MODES[state.mode] ? 'whisperLoading' : state.mode === PARAKEET_MODE ? 'parakeetLoading' : 'webSpeechTranscribing', 'active');
   try {
     const prepared = await prepareMediaForTranscription(state.file);
-    const transcript = WHISPER_MODES[state.mode]
+    const transcription = WHISPER_MODES[state.mode]
       ? await transcribeWithWhisper(prepared.file)
       : state.mode === PARAKEET_MODE
         ? await transcribeWithParakeet(prepared.file)
-      : state.mode === 'webspeech'
-        ? await transcribeWithWebSpeech(prepared.file)
-        : await transcribeExternally(prepared.file, prepared.duration);
+        : state.mode === 'webspeech'
+          ? await transcribeWithWebSpeech(prepared.file)
+          : await transcribeExternally(prepared.file, prepared.duration);
+    const { text: transcript, durationMs } = transcription;
     if (!transcript) throw new Error(t('noSpeech'));
     elements.transcript.textContent = transcript;
     elements.resultPanel.classList.remove('hidden');
-    setStatus('complete', 'active');
+    setStatus('completeWithDuration', 'active', { duration: formatTranscriptionDuration(durationMs) });
     elements.resultPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (error) {
     const message = error.message || t('failed');

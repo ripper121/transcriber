@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'voiceink-static-v22';
+const STATIC_CACHE = 'voiceink-static-v24';
 const SHARE_CACHE = 'voiceink-shares';
 const TRANSFORMERS_CACHE = 'fckvoicemsg-transformers-runtime-v1';
 const SHARE_MAX_AGE_MS = 24 * 60 * 60 * 1000;

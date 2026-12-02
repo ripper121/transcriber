@@ -14,6 +14,7 @@ Open the app: **[ripper121.github.io/transcriber](https://ripper121.github.io/tr
 6. Read, copy, or share the transcript.
 
 FckVoiceMsg remembers the selected transcription mode for the next visit.
+Locally cached models and installed browser language packs are marked as **installed** in the transcription-mode list.
 
 ## Transcription modes
 
